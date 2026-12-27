@@ -79,7 +79,8 @@ function gokken(q) {
   return `<p class="sub2">${'ABCD'[S.sub]}. ${esc(q.vragen[S.sub].t)}</p><div class="gokken ${n > 6 ? 'veel' : ''}" style="grid-template-columns:repeat(${n > 6 ? 4 : n > 4 || n === 3 ? 3 : 2},minmax(0,1fr))">${g.map((t, i) => kaart(`<b>${esc(t.name)}</b><strong>${t.zelf ? esc(t.zelf) : 'Niets ingevuld'}</strong><em>${t.gok ? (t.gok === t.zelf ? '✓ Goed gegokt' : `✗ Het team dacht: ${esc(t.gok)}`) : '✗ Het team gokte niets'}</em>`, t.zelf && t.zelf === t.gok ? 'goed2' : '', i)).join('')}</div>`;
 }
 // YouTube wil weten op welke site het fragment staat, en de site zelf stuurt dat niet mee
-const film = v => `<div class="film"><iframe src="https://www.youtube-nocookie.com/embed/${esc(v)}?autoplay=1&rel=0" title="Fragment" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+const filmUrl = v => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v)}?rel=0${S.sub ? '&autoplay=1' : ''}`;
+const film = x => `<div class="metfilm"><div><strong class="antw2 pop ${x.t.length > 10 ? 's' : 'l'}">${esc(x.t)}</strong>${x.n ? `<p class="sub2">${esc(x.n)}</p>` : ''}</div><iframe src="${esc(filmUrl(x.v))}" title="Fragment" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
 function voet(s) {
   const b = S.beurt, q = s.q;
   if (q.type === 'raden') return s.kind === 'a' || !S.sub ? '' : S.sub === 1 ? 'Eén teamgenoot vult in.' : 'Nu gokt de rest van het team.';
@@ -110,6 +111,7 @@ function antwoord(s) {
   if (s.q.type === 'raden') return gokken(s.q);
   if (s.q.type === 'opdracht') return S.winners?.length ? `<div class="gokken score" style="grid-template-columns:repeat(${Math.min(S.winners.length, S.winners.length > 6 ? 4 : 3)},minmax(0,1fr))">${S.winners.map((t, i) => kaart(`<b>${esc(t.name)}</b><strong>${punten(t.points)}</strong>`, i ? '' : 'goed2', i)).join('')}</div>` : '<p class="antw2 l">Wie krijgt de punten?</p><p class="sub2">De quizmasters zijn eruit zodra ze het eens zijn.</p>';
   const q = s.q, a = s.ans, x = a[0];
+  if (x.v) return film(x);
   const w = S.winners && (S.winners.length ? kaart(q.type === 'list' ? `3 punten voor ${rij(S.winners.map(t => esc(t.name)))} met ${S.winners[0].cnt} ${S.winners[0].cnt === 1 ? 'kern' : 'kernen'}` : `1 punt voor ${rij(S.winners.map(t => `${esc(t.name)} (${esc(t.value)})`))}`, 'winst goed2', 4) : '');
   if (q.type === 'list') return `<div class="kern2">${a.map(k => `<span>${esc(k.t)}</span>`).join('')}</div>${w || ''}`;
   if (q.type === 'choice') return `<div class="raster">${q.options.map(o => kaart(esc(o), `optie ${o.length > 8 ? 'lang' : ''} ${o === kaal(x.t) ? 'goed2' : 'dof'}`)).join('')}</div>${x.n ? `<p class="sub2">${esc(x.n)}</p>` : ''}`;
@@ -140,7 +142,7 @@ function gewonnen() {
   const n = w.teams.map(t => esc(t.name));
   return `<p class="teller pop">${n.length > 3 ? `${n.length} teams winnen` : n.length > 1 ? `${rij(n)} winnen` : `${n[0]} wint`} ronde ${w.n} met ${punten(w.punten)}</p>`;
 }
-let getoond = '', doel = '';
+let getoond = '', filmstap = null;
 function teken() {
   const s = S.step, th = s.theme, zaad = S.idx + 3;
   document.body.classList.remove('o', 'b', 'w'); document.body.classList.add(th);
@@ -154,16 +156,16 @@ function teken() {
   else if (s.kind === 'wait') h = `<div class="mid"><h1>Tijd is om.</h1><p class="sub2">We bekijken de antwoorden van ronde ${s.n}.</p></div>${onder('', 14)}`;
   else if (s.kind === 'stand') h = `<h2 class="kort">${esc(s.title)}</h2>${podium()}${onder(gewonnen())}`;
   else if (s.kind === 'final') h = `<h2 class="kort">${S.geheim ? 'De einduitslag.' : esc(s.title)}</h2>${podium()}${onder('<p class="teller">' + (S.geheim ? 'Wie wint de VVD-quiz van 2026?' : 'Bedankt voor een mooi jaar. Proost!') + '</p>', S.geheim ? 7 : 14)}`;
-  else if (s.kind === 'a' && S.sub && s.ans?.[0]?.v) h = film(s.ans[0].v) + onder();
   else {
     const kop = `<div class="kop2">${pijl(th, nummer(s))}<h2>${esc(s.q.title)}</h2></div>`;
     h = s.kind === 'q' ? `${kop}<div class="mid">${vraag(s)}</div>${onder(`<p class="pt">${PT(s.q)}</p>${isOpdracht(s) ? `<p class="teller">${esc(voet(s))}</p>` : ''}<p class="teller" id="teller"></p>`, 7)}` : `${kop}<div class="mid">${antwoord(s)}</div>${onder()}`;
   }
   // Een nieuw scherm heeft een andere vrije ruimte
   if (getoond !== `${S.idx}.${S.sub}`) { getoond = `${S.idx}.${S.sub}`; $('#groeten').replaceChildren(); document.body.classList.remove('groeten'); }
-  // Een lopend fragment begint niet opnieuw als er iets anders verandert
-  if (h.includes('class="film"') && h === doel) return;
-  doel = h; doek.innerHTML = h; tik();
+  // Het antwoord met een fragment blijft staan. De klik van de quizmaster start alleen de video, en een lopend fragment begint niet opnieuw
+  const v = s.kind === 'a' && s.ans?.[0]?.v, f = $('.metfilm iframe');
+  if (v && f && filmstap === S.idx) { const u = filmUrl(v); if (f.getAttribute('src') !== u) f.src = u; return; }
+  filmstap = v ? S.idx : null; doek.innerHTML = h; tik();
 }
 function bij() {
   const t = $('#teller'); if (t) t.textContent = S.teams && S.step.q.type !== 'opdracht' && !(['list', 'raden'].includes(S.step.q.type) && !S.sub) ? `${S.done} van ${S.teams} teams` : '';

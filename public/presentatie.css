@@ -113,5 +113,5 @@ body.w #vol,body.w #geluid{background:var(--blauw);color:#fff}
 /* citaat en videofragment */
 #doek .citaat{padding:36px 48px;font-size:72px;line-height:1.08;box-shadow:14px 14px 0 var(--sch);text-wrap:balance}#doek .citaat cite{font-size:42px;margin-top:20px}#doek .citaat:not(:only-child){font-size:50px;padding:26px 40px}#doek .citaat:not(:only-child) cite{font-size:34px;margin-top:12px}#doek .citaat+.raster .kaart{min-height:150px}
 .w #doek .citaat{background:var(--blauw);color:#fff}
-.film{flex:1;min-height:0;display:flex;justify-content:center}.film iframe{height:100%;aspect-ratio:16/9;border:0;background:#000;box-shadow:14px 14px 0 var(--sch)}
-body:has(.film) #groeten{visibility:hidden}
+.metfilm{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 870px;gap:60px;align-items:center;margin-bottom:30px}.metfilm iframe{width:100%;aspect-ratio:16/9;border:0;background:#000;box-shadow:14px 14px 0 var(--sch)}
+.metfilm .antw2.s{font-size:92px}.metfilm .sub2{font-size:46px;margin-top:28px}
