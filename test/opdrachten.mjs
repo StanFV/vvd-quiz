@@ -2,7 +2,8 @@
 import {make} from './db.mjs';import assert from 'assert';
 const db=await make();const rpc=async(f,...a)=>(await db.query(`select public.${f}(${a.map((x,i)=>'$'+(i+1)).join()}) r`,a)).rows[0].r;
 const m=(a='state',g={})=>rpc('quiz_master','test',a,JSON.stringify(g)),next=async()=>{const s=await m();return m('next',{idx:s.idx,sub:s.sub})};
-const T={};for(const n of ['Een','Twee','Drie'])T[n]=(await rpc('quiz_join',n)).token;
+// Even wachten, want teams staan op volgorde van aanmelden en binnen dezelfde milliseconde is die gelijk
+const T={};for(const n of ['Een','Twee','Drie']){T[n]=(await rpc('quiz_join',n)).token;await new Promise(r=>setTimeout(r,5))}
 const speler=n=>rpc('quiz_player',T[n],0),scherm=()=>rpc('quiz_screen',0),geef=(n,q,v)=>rpc('quiz_answer',T[n],q,JSON.stringify(v));
 let s=await m('state',{full:true});const at=(k,q)=>s.steps.find(x=>x.kind===k&&x.qid===q).idx,steps=s.steps;
 for(const q of [101,102,103,104])assert.equal(steps[at('a',q)+1].kind,'stand');
