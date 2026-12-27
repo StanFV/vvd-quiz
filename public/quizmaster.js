@@ -85,7 +85,7 @@ function render() {
   if (p.dataset.k !== stage) { p.dataset.k = stage; p.innerHTML = podium() + confetti(s.theme, s.qid ? 7 : 12, M.idx + 2); if (!last || JSON.parse(last)[0] !== M.idx) scrollTo(0, 0); }
   $('.zij').innerHTML = zij();
   const sel = $('.bar select'); if (sel.options.length !== steps.length) sel.innerHTML = steps.map(x => `<option value="${x.idx}">${esc(naam(x))}</option>`).join('');
-  sel.value = M.idx; $('.vooruit').textContent = knopTekst(); $('.vooruit').style.visibility = M.idx === M.last ? 'hidden' : ''; $('.terug').style.visibility = M.idx || M.sub ? '' : 'hidden';
+  sel.value = M.idx; $('.vooruit').textContent = knopTekst(); $('.vooruit').style.visibility = M.idx === M.last ? 'hidden' : ''; $('.terug').hidden = !(M.idx || M.sub);
   last = key; tick();
 }
 function vraag(t, b, ja, f) { dlg.innerHTML = `<h3>${t}</h3><p>${b}</p><div class="rij">${ja ? `<button class="klein" id="ja">${ja}</button>` : ''}<button class="klein licht" id="nee">${ja ? 'Annuleer' : 'Sluit'}</button></div>`; $('#nee').onclick = () => dlg.close(); if (ja) $('#ja').onclick = () => { dlg.close(); f(); }; dlg.showModal(); }
