@@ -13,7 +13,7 @@ async function poll() {
     const r = await rpc('quiz_screen', { p_rev: rev });
     fails = 0; $('#off').hidden = true;
     end = r.left != null ? Date.now() + r.left * 1000 : null;
-    ontvang(r.groeten || []); delete r.groeten;
+    const groeten = r.groeten || []; delete r.groeten;
     if (!r.same) {
       const was = S;
       const oud = S && JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners, S.rondewinst]);
@@ -21,21 +21,31 @@ async function poll() {
       S = { ...S, ...r, standings: r.standings, winners: r.winners, geheim: r.geheim, aantal: r.aantal, rondewinst: r.rondewinst, net }; rev = r.rev;
       if (oud !== JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners, S.rondewinst])) { namen = ''; teken(); klink(was); }
     } else Object.assign(S, { teams: r.teams, done: r.done, names: r.names });
-    bij();
+    bij(); ontvang(groeten);
   } catch { if (++fails > 4) $('#off').hidden = false; }
   bezig = false;
 }
 setInterval(poll, 1000); poll();
-// Emoji's van de teams springen onderin beeld, hooguit vier tegelijk en elk op een eigen plek.
-// Bij een vraag of antwoord zijn ze klein, zodat iedereen alles kan blijven lezen
-const gehad = new Set(), rijtje = [], bezet = [0, 0, 0, 0];
-function ontvang(l) { for (const g of l) if (!gehad.has(g.id)) { gehad.add(g.id); if (rijtje.length < 12) rijtje.push(g); } toon(); }
+// Emoji's van de teams krijgen een eigen plek en komen nooit over de inhoud heen.
+// In de lobby is dat de ruimte naast de QR-code, verder de strook onderin tussen de tekst en het logo.
+const gehad = new Set(), rijtje = [];
+function ontvang(l) { for (const g of l) if (!gehad.has(g.id)) { gehad.add(g.id); if (rijtje.length < 12) rijtje.push(g); } if (S) toon(); }
+function plekken() {
+  const d = doek.getBoundingClientRect(), k = d.width / 1920, vak = e => { const r = e.getBoundingClientRect(); return { l: (r.left - d.left) / k, r: (r.right - d.left) / k }; };
+  if (S.step.kind === 'lobby') { const l = Math.max(...[...doek.querySelectorAll('.lob h1 span,.lob p span')].map(e => vak(e).r)) + 20, r = vak($('.lob .qr')).l - 20; return [{ x: l, w: r - l }]; }
+  const l = Math.max(108, ...[...doek.querySelectorAll('.onder .pt,.onder .teller')].map(e => vak(e).r + 30)), r = vak($('.onder .logo')).l - 20, n = Math.max(1, Math.min(4, Math.floor((r - l) / 340)));
+  return Array.from({ length: n }, (_, i) => ({ x: l + i * (r - l) / n, w: (r - l) / n }));
+}
 function toon() {
-  while (rijtje.length && bezet.includes(0)) {
-    const vrij = bezet.flatMap((b, i) => b ? [] : [i]), i = vrij[Math.floor(Math.random() * vrij.length)], g = rijtje.shift(), e = document.createElement('div');
-    bezet[i] = 1; e.className = ['q', 'a'].includes(S?.step.kind) ? 'groet laag' : 'groet'; e.style.left = 60 + i * 455 + 'px'; e.innerHTML = groetTekst(g) + poppetje(afzender(g), g.id % 2, true, g.soort);
-    $('#groeten').append(e); setTimeout(() => e.classList.add('weg'), 4200); setTimeout(() => { e.remove(); bezet[i] = 0; toon(); }, 4600);
+  const laag = $('#groeten'), p = rijtje.length ? plekken() : [];
+  while (rijtje.length) {
+    const i = p.findIndex((_, i) => !laag.querySelector(`[data-plek="${i}"]`)); if (i < 0) break;
+    const g = rijtje.shift(), e = document.createElement('div');
+    e.className = S.step.kind === 'lobby' ? 'groet groot' : 'groet'; e.dataset.plek = i; e.style.left = p[i].x + 'px'; e.style.width = p[i].w + 'px';
+    e.innerHTML = groetTekst(g) + poppetje(afzender(g), g.id % 2, true, g.soort);
+    laag.append(e); setTimeout(() => e.classList.add('weg'), 4200); setTimeout(() => { e.remove(); toon(); }, 4600);
   }
+  document.body.classList.toggle('groeten', !!laag.firstChild);
 }
 const DANS = ['lobby', 'stand', 'final'];
 async function haalMensen() {
@@ -100,6 +110,7 @@ function gewonnen() {
   const n = w.teams.map(t => esc(t.name));
   return `<p class="teller pop">${n.length > 3 ? `${n.length} teams winnen` : n.length > 1 ? `${rij(n)} winnen` : `${n[0]} wint`} ronde ${w.n} met ${punten(w.punten)}</p>`;
 }
+let getoond = '';
 function teken() {
   const s = S.step, th = s.theme, zaad = S.idx + 3;
   document.body.classList.remove('o', 'b', 'w'); document.body.classList.add(th);
@@ -108,7 +119,7 @@ function teken() {
   if (s.kind === 'lobby') {
     const q = qrcode(0, 'M'); q.addData(location.origin); q.make();
     const dans = P.some(p => p.team);
-    h = `<div class="lob ${dans ? 'klein2' : ''}"><div><h1>De grote<br>VVD-quiz<br>van 2026.</h1><p>Scan de code of ga naar<strong>${esc(location.host)}</strong></p></div><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div></div><div class="onder ${dans ? 'dans' : ''}"><div class="${dans ? 'vloer' : 'namen'}" id="namen"></div>${logo(th)}</div>`;
+    h = `<div class="lob ${dans ? 'klein2' : ''}"><div><h1><span>De grote<br>VVD-quiz<br>van 2026.</span></h1><p><span>Scan de code of ga naar</span><strong><span>${esc(location.host)}</span></strong></p></div><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div></div><div class="onder ${dans ? 'dans' : ''}"><div class="${dans ? 'vloer' : 'namen'}" id="namen"></div>${logo(th)}</div>`;
   } else if (s.kind === 'round') h = `<div class="ronde"><div><h1>${esc(s.title).replace(': ', ':<br>')}</h1><p class="pt">${esc(s.info)}</p></div>${pijl(th, s.n, 'groot')}</div>${onder('', 12)}`;
   else if (s.kind === 'wait') h = `<div class="mid"><h1>Tijd is om.</h1><p class="sub2">We bekijken de antwoorden van ronde ${s.n}.</p></div>${onder('', 14)}`;
   else if (s.kind === 'stand') h = `<h2 class="kort">${esc(s.title)}</h2>${podium()}${onder(gewonnen())}`;
@@ -117,6 +128,8 @@ function teken() {
     const kop = `<div class="kop2">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${esc(s.q.title)}</h2></div>`;
     h = s.kind === 'q' ? `${kop}<div class="mid">${vraag(s)}</div>${onder(`<p class="pt">${PT(s.q)}</p><p class="teller" id="teller"></p>`, 7)}` : `${kop}<div class="mid">${antwoord(s)}</div>${onder()}`;
   }
+  // Een nieuw scherm heeft een andere vrije ruimte
+  if (getoond !== `${S.idx}.${S.sub}`) { getoond = `${S.idx}.${S.sub}`; $('#groeten').replaceChildren(); document.body.classList.remove('groeten'); }
   doek.innerHTML = h; tik();
 }
 function bij() {

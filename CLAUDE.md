@@ -66,7 +66,7 @@ Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren
 
 **Onthulling:** bij elke tussenstand en de einduitslag klikt de quizmaster plek 3, 2 en 1 los open. Het aantal substappen komt uit `quiz.subs()` en hangt af van het aantal plekken in de top 3 (gedeelde plekken gaan samen open). `quiz.reveal_json()` stuurt teams op een geheime plek niet mee naar telefoons en presentatie, alleen het aantal in `geheim`. De quizmaster ziet alles al.
 
-**Emoji:** een team stuurt een poppetje van een eigen teamlid. Groeten staan in `quiz.groeten` en gaan ook mee in het korte antwoord, dus `rev` verandert niet. Hooguit één per twee seconden per team en niet tijdens de vraag met de klok. Een nieuwe soort voeg je toe in `quiz_greet` en in `GROET` in `poppetje.js`.
+**Emoji:** een team stuurt een poppetje van een eigen teamlid. Groeten staan in `quiz.groeten` en gaan ook mee in het korte antwoord, dus `rev` verandert niet. Hooguit één per twee seconden per team en niet tijdens de vraag met de klok. Op het grote scherm komen ze alleen in vrije ruimte, zie `plekken()` in `presentatie.js`. Een nieuwe soort voeg je toe in `quiz_greet` en in `GROET` in `poppetje.js`.
 
 **Spanning:** een telefoon krijgt nooit punten of voortgang van een ander team, tot de einduitslag. Wel wie de ronde won (`quiz.round_winners()`), zodra de tussenstand helemaal is onthuld.
 
