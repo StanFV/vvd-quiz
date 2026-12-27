@@ -121,7 +121,7 @@ function render() {
 function question(s, th, head) {
   const q = s.q, id = s.qid, v = () => draft[id] || [], open = !S.locked;
   // De vraag zelf staat bewust alleen op het grote scherm.
-  let b = head + `<p class="note">Kijk voor de vraag op het grote scherm.</p><p class="pt">${PT(q)}</p>`;
+  let b = head + `<p class="pt">${PT(q)}</p>`;
   const set = (i, x, n) => { const a = Array.from({ length: n }, (_, k) => v()[k] ?? ''); a[i] = x; change(id, a); };
   const n = q.fields?.length || 1;
   if (!open) return shell(th, b + '<p class="kaart">Deze vraag is al besproken.</p>', 5);
