@@ -248,15 +248,8 @@ dialog h3{position:sticky;top:-26px;z-index:2;margin:-26px -26px 6px;padding:26p
 .stuur{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:66px;margin-top:18px;padding:0 14px;font-size:22px;line-height:1;white-space:nowrap;background:#fff;color:var(--blauw);border:3px solid var(--blauw);box-shadow:5px 5px 0 var(--blauw);--pop:#0a2cca;transition:transform .12s,box-shadow .12s}
 .b .stuur{border-color:#fff;box-shadow:5px 5px 0 var(--oranje)}.w .stuur{background:var(--oranje);border-color:var(--oranje);color:#fff}.stuur:active{transform:translate(3px,3px);box-shadow:none}.stuur[hidden]{display:none}
 .kopjes{display:flex;align-items:center;flex:none}.kopje{display:block;width:37px;height:45px;font-family:Aeonik,Arial,sans-serif;font-weight:700}.kopje+.kopje{margin-left:2px}
-#groet{width:min(480px,94vw);max-width:none;--pop:#0a2cca}#groet .vak>p{margin:10px 0 6px}
-.doelen{display:flex;flex-wrap:wrap;gap:8px}.doelen button{min-height:46px;padding:8px 14px;font-size:18px;background:var(--licht);color:var(--blauw);overflow-wrap:anywhere;text-align:left}
-.doelen [aria-pressed=true],.wie [aria-pressed=true]{background:var(--blauw);color:#fff}
-.wie{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.wie button{flex:none;width:76px;padding:8px 6px;font-size:14px;background:var(--licht);color:var(--blauw)}.wie .pop3{height:52px}.wie span{display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
-.soorten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.soorten button{padding:9px 4px 8px;background:var(--oranje);color:#fff;font-size:16px;line-height:1.1;overflow:hidden;transition:transform .12s,opacity .2s}
-.soorten .pop3{width:54px;margin:0 auto 5px;--pop:#0a2cca}.soorten button:active{transform:scale(.95)}.soorten button:disabled{opacity:.45}
-.melding{position:sticky;bottom:-26px;z-index:2;min-height:46px;margin:8px -26px -26px;padding:9px 26px 14px;background:#fff;overflow-wrap:anywhere}.melding.mis{color:var(--rood)}
 .binnen{position:fixed;left:0;right:0;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 82px);z-index:30;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;gap:4px;padding:0 14px;--pop:#0a2cca;animation:erin .5s cubic-bezier(.2,1.5,.4,1) both}
-.binnen .pop3{width:128px;flex:none}.binnen p{align-self:center;min-width:0;max-width:210px;background:#fff;color:var(--blauw);border:3px solid var(--blauw);box-shadow:5px 5px 0 var(--oranje);padding:10px 14px;font-size:16px;line-height:1.2;overflow-wrap:anywhere}.binnen b{display:block;font-size:27px;line-height:1.05;margin-bottom:3px}
+.binnen .pop3{width:104px;flex:none}.binnen p{align-self:center;min-width:0;max-width:210px;background:#fff;color:var(--blauw);border:3px solid var(--blauw);box-shadow:5px 5px 0 var(--oranje);padding:10px 14px;font-size:16px;line-height:1.2;overflow-wrap:anywhere}.binnen b{display:block;font-size:24px;line-height:1.05;margin-bottom:3px}
 .binnen.weg{animation:eruit .4s ease-in both}
 @keyframes erin{from{transform:translateY(calc(100% + 110px))}}@keyframes eruit{to{transform:translateY(calc(100% + 110px))}}
 .winst1 b{display:block;font-size:25px;line-height:1.12;overflow-wrap:anywhere}.winst1 span{display:block;font-size:17px;margin-top:4px}.winst1 .dansers{--pop:#0a2cca}.winst1 .dansers figure{width:70px}
@@ -282,6 +275,9 @@ dialog h3{position:sticky;top:-26px;z-index:2;margin:-26px -26px 6px;padding:26p
 /* Onder de vaste knop loopt niets door */
 .stuur::after{content:"";position:absolute;top:calc(100% + 8px);left:-30px;right:-30px;height:60px;background:var(--bg);pointer-events:none}
 #app{overflow-x:clip}
+.stuur[aria-disabled=true]{cursor:default}
+.opweg{position:fixed;left:0;right:0;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 60px);z-index:3;pointer-events:none;display:flex;justify-content:center;--pop:#0a2cca;animation:opweg 1.4s cubic-bezier(.3,.7,.5,1) both}.opweg .pop3{width:120px}
+@keyframes opweg{from{transform:translateY(60%) scale(.3);opacity:0}25%{transform:none;opacity:1}60%{transform:translateY(-20px);opacity:1}to{transform:translateY(-75vh) scale(.5);opacity:0}}
 
 /* opdrachten */
 .duo.drie{grid-template-columns:1fr}

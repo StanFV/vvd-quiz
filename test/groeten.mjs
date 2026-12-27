@@ -18,8 +18,8 @@ assert.equal((await rpc('quiz_greet','00000000-0000-0000-0000-000000000000',I.Ee
 // Iemand van een ander team kan niet, een team zonder leden stuurt zelf
 assert((await groet('Een','Drie','bert')).ok);assert.equal((await speler('Drie')).groeten[0].pid,'erik');assert((await groet('Drie','Een','bert')).ok);assert.equal((await speler('Een')).groeten[0].pid,null);
 for(let i=0;i<4;i++)await later();assert.deepEqual((await speler('Een')).groeten,[]);
-// Naar het grote scherm: alleen daar te zien, ook zonder nieuwe rev
-assert((await rpc('quiz_greet',T.Een,null,'gea','cool')).ok);r=await rpc('quiz_screen',(await m()).rev);assert(r.same);assert.deepEqual(r.groeten.map(g=>[g.team,g.pid,g.soort]),[['Een','gea','cool']]);for(const n of N)assert.deepEqual((await speler(n)).groeten,[]);await later();
+// Naar iedereen: het grote scherm en alle andere teams, ook zonder nieuwe rev
+assert((await rpc('quiz_greet',T.Een,null,'gea','cool')).ok);r=await rpc('quiz_screen',(await m()).rev);assert(r.same);assert.deepEqual(r.groeten.map(g=>[g.team,g.pid,g.soort]),[['Een','gea','cool']]);for(const n of N)assert.equal((await speler(n)).groeten.length,n==='Een'?0:1);await later();
 // Niet tijdens de klok
 const kern=s.steps.find(x=>x.kind==='q'&&x.qid===7).idx;await m('goto',{idx:kern});await m('next',{idx:kern,sub:0});assert((await groet('Een','Twee','gea')).error.includes('klok'));
 // Rondewinst: Twee wint ronde 1, Een wint ronde 2 en staat dan ook bovenaan
