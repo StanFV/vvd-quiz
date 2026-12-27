@@ -15,7 +15,7 @@ button{cursor:pointer;border:0;touch-action:manipulation}
 .logo{width:104px;height:auto;display:block}
 .pijl{position:relative;display:inline-block;width:64px;height:73px;flex:none;animation:schuif .4s ease-out both}
 .pijl img{width:100%;height:100%;display:block}
-.pijl b{position:absolute;left:0;top:0;width:80%;height:87%;display:grid;place-items:center;font-size:30px;letter-spacing:-.03em;color:var(--blauw)}
+.pijl b{position:absolute;left:0;top:0;width:70%;height:87%;display:grid;place-items:center;font-size:30px;letter-spacing:-.03em;color:var(--blauw)}
 .w .pijl b{color:#fff}
 .pijl.groot{width:176px;height:200px}.pijl.groot b{font-size:96px}
 .kaart{background:var(--kaart);color:var(--kfg);box-shadow:6px 6px 0 var(--sch);padding:16px 18px}
