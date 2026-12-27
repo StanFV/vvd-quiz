@@ -13,14 +13,14 @@ while(s.step.kind!=='final'&&n++<120){
  s=await next();const p=await pl(A);
  if(p.step.kind!=='a')assert(!JSON.stringify(p).includes('"ans"'));
  if(p.step.kind==='q'){const q=p.step.qid;
-  if(p.step.q.type==='hint'){assert.equal(p.step.q.hints.length,p.sub+1);if(p.sub===1)await ans(A,3,good[3]);if(p.sub===2){await ans(A,3,['x']);assert.deepEqual((await pl(A)).mine,good[3]);await ans(B,3,bad[3])}continue}
+  if(p.step.q.type==='hint'){assert.equal(p.step.q.hints.length,p.sub+1);if(p.sub===0)await ans(B,3,bad[3]);if(p.sub===1){assert((await ans(A,3,good[3])).ok);assert.equal((await ans(A,3,['y'])).error,'al_geraden')}if(p.sub===2){await ans(A,3,['x']);assert.deepEqual((await pl(A)).mine,['',good[3][0],'x']);await ans(B,3,good[3])}continue}
   if(q===7&&p.sub===0){assert.equal((await ans(A,7,['Ane'])).error,'gesloten');continue}
   if(q===7)assert(p.left>55);
   assert(q!==99,'geen gelijkspel verwacht');
   assert((await ans(A,q,good[q])).ok);if(bad[q])assert((await ans(B,q,bad[q])).ok)}
  if(p.step.kind==='a'){pts[p.step.qid]=[p.points,(await pl(B)).points];assert.equal((await ans(A,p.step.qid,['x'])).error,'gesloten')}
  if(p.step.kind==='stand')seen++}
-console.log(pts,seen,JSON.stringify(s.standings));
+assert.deepEqual(pts[3],[2,1]);console.log(pts,seen,JSON.stringify(s.standings));
 const tot=Object.values(pts).reduce((a,b)=>a+b[0],0);console.log('A',tot);assert.equal(s.standings[0].points,tot);
 // terug over gelijkspel heen, dubbele tik, handmatig punt
 let b=await m('prev',{idx:s.idx,sub:s.sub});assert.equal(b.step.qid,23);
