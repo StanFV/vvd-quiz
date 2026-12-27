@@ -16,12 +16,10 @@ insert into quiz.people (id, name, photo) values
   ('ruben', 'Ruben van de Beld', true),
   ('werner', 'Werner ten Kate', true),
   ('bert', 'Bert Gelling', true),
-  ('stan', 'Stan Hudepohl', true),
   ('rien', 'Rien Veldsink', true),
   ('martijn', 'Martijn Timmermans', true),
   ('jeanet', 'Jeanet Meijerink-Heuver', true),
-  ('gea', 'Gea van Dijk', true),
-  ('arnoud', 'Arnoud Zwager', true);
+  ('gea', 'Gea van Dijk', true);
 
 -- Zet precies deze mensen in het team. Geeft een foutmelding terug als iemand al bij een ander team zit.
 create function quiz.set_members(p_team uuid, p_people text[]) returns text language plpgsql set search_path = '' as $$
