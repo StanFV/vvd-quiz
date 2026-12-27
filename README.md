@@ -1,1 +1,14 @@
-# vvd-quiz
+# VVD-quiz
+
+Digitale quiz met twee portalen die live met elkaar meelopen.
+
+- `/` voor teams (één telefoon per team)
+- `/quizmaster` voor de quizmaster, met code
+
+De app is statisch (map `public`) en draait op Vercel. Vragen, antwoorden en scores staan in Supabase, project `VVD-quiz`, schema `quiz`. De SQL staat in `supabase/migrations`.
+
+De quizmastercode staat alleen als hash in `quiz.state`. Een nieuwe code instellen:
+
+```sql
+update quiz.state set code_hash = encode(sha256(convert_to('nieuwe-code', 'UTF8')), 'hex') where id = 1;
+```
