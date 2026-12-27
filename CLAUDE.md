@@ -9,6 +9,7 @@ Digitale quiz voor de eindejaarsborrel van de VVD-fractie Hardenberg op **dinsda
 ## Let op
 
 - **`main` is de live site.** Een push naar `main` start een productiedeploy op Vercel. Werk op een branch en test lokaal voordat je samenvoegt.
+- **Kijk voor elke push naar `main` eerst wat de ander heeft gedaan.** Stan en Arnoud werken hier allebei aan. Doe `git fetch`, lees de nieuwe commits en de open pull requests, bouw daarop voort en test opnieuw na het samenvoegen. Kijk ook welke migraties al live staan. Nooit overschrijven of force pushen.
 - **Vercel draait op het Hobby-plan van Stan.** Dat ondersteunt geen samenwerking bij privé-repositories, dus een deploy met commits van iemand anders kan geblokkeerd worden. Controleer na elke push of de deploy echt klaar is. Lukt het niet, overleg met Stan. Verander de auteur van een commit niet om hier omheen te werken.
 - **Houd de repository privé.** In `supabase/migrations/002_vragen.sql` staan alle antwoorden, in `public/img` staan foto's van kandidaten.
 - **Zet nooit geheimen in de repository:** geen quizmastercode, geen Supabase secret of service_role key. De publishable key in `public/config.js` hoort in de browser en mag er wel staan.
@@ -38,6 +39,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `public/img/hoofd/` | Uitgeknipte hoofden, gemaakt met `test/hoofden.py` |
 | `supabase/migrations/006_onthulling.sql` | Stand plek voor plek onthullen en overzicht per ronde. Vervangt `quiz_player`, `quiz_master` en `quiz_screen` |
 | `supabase/migrations/007_quizmaster_deelt_in.sql` | Teams kiezen niet meer zelf hun leden, alleen de quizmaster deelt in |
+| `supabase/migrations/008_aanmelden_slot.sql` | Slotje: aanmelden open of dicht (`quiz.state.open`). Vervangt `quiz_join` en `quiz_teams` |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
 | `test/` | Lokale server en tests |
 
@@ -51,7 +53,7 @@ Supabase-project `VVD-quiz` (ref `sopxapzhpccdmelcadxi`). Alle tabellen staan in
 - `quiz_master(p_code, p_action, p_arg)` met acties `state`, `next`, `prev`, `goto`, `points`, `remove`, `reset`
 - `quiz_screen(p_rev)` geeft het scherm voor de presentatie. Openbaar en zonder token, dus zet hier nooit iets in wat spelers nog niet mogen zien
 - `quiz_people()` geeft alle deelnemers met hun team. Openbaar, dus zonder tokens
-- `quiz_teams(p_code, p_action, p_arg)` waarmee alleen de quizmaster deelnemers indeelt, met acties `assign`, `team`, `guest`, `unguest`
+- `quiz_teams(p_code, p_action, p_arg)` waarmee alleen de quizmaster deelnemers indeelt, en het aanmelden open of dicht zet, met acties `state`, `open`, `assign`, `team`, `guest`, `unguest`
 
 Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren zelf het token of de code, waar dat nodig is. De melding daarover in de Supabase-adviezen is dus verwacht.
 
@@ -100,7 +102,7 @@ Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pa
 
 **Een deelnemer of foto:** knip het hoofd uit met `python3 hoofden.py naam=foto.jpg` en voeg in een nieuwe migratie een rij toe aan `quiz.people` (of zet `photo` op `true`). Zonder foto krijgt iemand een hoofd met initialen. De quizmaster kan ook in de app mensen toevoegen.
 
-**De database:** voeg een nieuwe migratie toe (`008_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+**De database:** voeg een nieuwe migratie toe (`009_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
 
 **De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
 

@@ -18,4 +18,9 @@ await b('unguest',{person:'erik'});await b('unguest',{person:g.id});assert.equal
 // Ook na de start kan de quizmaster nog schuiven. Een team weg of de quiz leeg: de mensen zijn weer vrij
 await rpc('quiz_master',{p_code:'test',p_action:'next',p_arg:'{"idx":0,"sub":0}'});await b('assign',{person:'erik',team:id('Blauw')});assert.equal(await team('erik'),'Blauw');
 await rpc('quiz_master',{p_code:'test',p_action:'remove',p_arg:JSON.stringify({team:id('Blauw')})});assert.equal(await team('erik'),null);
-await b('assign',{person:'erik',team:id('Oranje')});await rpc('quiz_master',{p_code:'test',p_action:'reset'});assert((await rpc('quiz_people')).every(p=>!p.team));console.log('OK deelnemers');
+await b('assign',{person:'erik',team:id('Oranje')});await rpc('quiz_master',{p_code:'test',p_action:'reset'});assert((await rpc('quiz_people')).every(p=>!p.team));
+// Slotje: dicht houdt nieuwe teams tegen, wie al meedoet en de quizmaster zelf gaan gewoon door
+const R=(await rpc('quiz_join',{p_name:'Rood'})).token;assert.equal((await b('open',{open:false},'fout')).error,'code');assert.equal((await b('state')).open,true);
+assert.equal((await b('open',{open:false})).open,false);assert.match((await rpc('quiz_join',{p_name:'Te Laat'})).error,/gesloten/);
+assert.equal((await rpc('quiz_player',{p_token:R})).team,'Rood');assert((await b('team',{name:'Via Quizmaster'})).people);
+assert.equal((await b('open',{open:true})).open,true);assert((await rpc('quiz_join',{p_name:'Te Laat'})).token);console.log('OK deelnemers');

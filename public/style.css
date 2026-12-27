@@ -167,15 +167,20 @@ dialog::backdrop{background:rgba(6,31,155,.75)}dialog h3{font-size:26px;margin-b
 .rivalen .dansers figure{width:66px}.rivalen .dansers figcaption{font-size:14px}
 
 /* teams samenstellen door de quizmaster */
-.vul{justify-self:start;align-self:flex-start;font-size:19px;min-height:50px;padding:11px 20px;background:var(--oranje);box-shadow:none!important}
 dialog.breed{max-width:min(760px,94vw);width:100%;max-height:92dvh;overflow:auto}
-.indeling{list-style:none;padding:0;display:grid;gap:0;margin:14px 0}
-.indeling li{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,240px) auto;gap:12px;align-items:center;border-top:3px solid var(--blauw);padding:6px 0}
-.indeling .pop3{width:44px}.indeling select{min-height:44px;font-size:17px;padding:6px 10px;border-color:var(--blauw)}
+.boven{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.slot{display:inline-flex;align-items:center;gap:9px;font-size:16px;padding:9px 14px;min-height:42px;background:var(--rood);color:#fff}
+.slot.los{background:var(--groen);color:var(--blauw)}.slot svg{width:20px;height:20px;overflow:visible}
+.teams,.leden{list-style:none;padding:0}.teams{margin-top:14px}
+.teams .team{padding:14px 0;gap:10px 12px}.teams .acties{grid-row:auto}.teams .leden,.teams select{grid-column:1/-1}
+.leden{display:flex;flex-wrap:wrap;gap:8px}.leden li{display:flex;align-items:center;gap:7px;background:var(--licht);padding:3px 12px 3px 6px;font-size:16px;min-height:44px}
+.leden .pop3{width:26px}.leden button{background:none;font-size:17px;width:34px;height:38px;margin-right:-9px}
+.teams select{min-height:44px;font-size:17px;padding:6px 10px;border-color:var(--blauw);max-width:320px}
+.tussen{border-top:3px solid var(--blauw);padding-top:14px;font-size:21px!important}.erbij{margin-top:20px}
 .erbij{display:grid;grid-template-columns:1fr 1fr;gap:14px}.erbij form{display:flex;gap:8px}.erbij .klein{white-space:nowrap}.erbij input{min-height:44px;font-size:17px;padding:6px 10px;border-color:var(--blauw);min-width:0}
 dialog .fout{border:2px solid var(--rood);margin-top:12px}
 .antw.wie{overflow-wrap:anywhere}
-@media (max-width:640px){.erbij{grid-template-columns:1fr}.indeling li{grid-template-columns:40px minmax(0,1fr) auto}.indeling li select{grid-column:2/-1}}
+@media (max-width:640px){.erbij{grid-template-columns:1fr}.teams .acties{grid-column:1/-1}}
 
 /* overzicht van de ronde op de telefoon, en geheime plekken bij de quizmaster */
 .rondekop{font-size:22px;line-height:1.15;margin-top:4px}
