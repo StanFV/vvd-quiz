@@ -37,22 +37,22 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `public/poppetje.js` | Dansende poppetjes met foto als hoofd |
 | `public/img/hoofd/` | Uitgeknipte hoofden, gemaakt met `test/hoofden.py` |
 | `supabase/migrations/006_onthulling.sql` | Stand plek voor plek onthullen en overzicht per ronde. Vervangt `quiz_player`, `quiz_master` en `quiz_screen` |
+| `supabase/migrations/007_quizmaster_deelt_in.sql` | Teams kiezen niet meer zelf hun leden, alleen de quizmaster deelt in |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
 | `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML |
 | `test/` | Lokale server en tests |
 
 ## Hoe het werkt
 
-Supabase-project `VVD-quiz` (ref `sopxapzhpccdmelcadxi`). Alle tabellen staan in het schema `quiz`, dat niet via de API bereikbaar is. De app gebruikt alleen acht functies in `public`, aangeroepen met `rpc()` uit `common.js`:
+Supabase-project `VVD-quiz` (ref `sopxapzhpccdmelcadxi`). Alle tabellen staan in het schema `quiz`, dat niet via de API bereikbaar is. De app gebruikt alleen zeven functies in `public`, aangeroepen met `rpc()` uit `common.js`:
 
-- `quiz_join(p_name, p_people)` meldt een team aan, eventueel met teamleden, en geeft een geheim token terug (bewaard in localStorage)
+- `quiz_join(p_name)` meldt een team aan en geeft een geheim token terug (bewaard in localStorage)
 - `quiz_player(p_token, p_rev)` geeft het huidige scherm voor dat team
 - `quiz_answer(p_token, p_qid, p_value)` slaat een antwoord op en kijkt het meteen na
 - `quiz_master(p_code, p_action, p_arg)` met acties `state`, `next`, `prev`, `goto`, `points`, `remove`, `reset`
 - `quiz_screen(p_rev)` geeft het scherm voor de presentatie. Openbaar en zonder token, dus zet hier nooit iets in wat spelers nog niet mogen zien
 - `quiz_people()` geeft alle deelnemers met hun team. Openbaar, dus zonder tokens
-- `quiz_members(p_token, p_people)` past de leden van het eigen team aan, tot de quiz begint
-- `quiz_teams(p_code, p_action, p_arg)` voor de quizmaster, met acties `assign`, `team`, `guest`, `unguest`
+- `quiz_teams(p_code, p_action, p_arg)` waarmee alleen de quizmaster deelnemers indeelt, met acties `assign`, `team`, `guest`, `unguest`
 
 Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren zelf het token of de code, waar dat nodig is. De melding daarover in de Supabase-adviezen is dus verwacht.
 
@@ -88,7 +88,7 @@ npm run server    # app op http://localhost:4173, quizmastercode "test"
 npm run e2e       # speelt de hele quiz met twee telefoons, met de server aan
 ```
 
-Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run dans` test het kiezen van teamleden en de poppetjes. `npm run stand` test de onthulling en het geluid. `npm run onderdelen` test de keuzelijsten en vensters. `npm run scherm` bekijkt de presentatie met twaalf teams. `npm run load` meet de snelheid met twaalf teams.
+Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run dans` test het indelen van de teams en de poppetjes. `npm run stand` test de onthulling en het geluid. `npm run onderdelen` test de keuzelijsten en vensters. `npm run scherm` bekijkt de presentatie met twaalf teams. `npm run load` meet de snelheid met twaalf teams.
 
 ## Iets aanpassen
 
@@ -101,7 +101,7 @@ Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pa
 
 **Een deelnemer of foto:** knip het hoofd uit met `python3 hoofden.py naam=foto.jpg` en voeg in een nieuwe migratie een rij toe aan `quiz.people` (of zet `photo` op `true`). Zonder foto krijgt iemand een hoofd met initialen. De quizmaster kan ook in de app mensen toevoegen.
 
-**De database:** voeg een nieuwe migratie toe (`007_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+**De database:** voeg een nieuwe migratie toe (`008_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
 
 **De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
 
