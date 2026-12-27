@@ -4,7 +4,7 @@ const U=process.env.U||'http://localhost:4173',rpc=async(f,b)=>(await fetch(`${U
 const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--no-sandbox']}),fouten=[];
 const mk=async(w,h)=>{const p=await(await b.newContext({viewport:{width:w,height:h}})).newPage();p.on('pageerror',e=>fouten.push(e.message));p.on('console',x=>x.type()==='error'&&fouten.push(x.text()));return p};
 const [S,A,Q]=await Promise.all([mk(1920,1080),mk(390,780),mk(1440,860)]);const foto=(p,n,f)=>p.screenshot({path:`s/stand-${n}.png`,fullPage:f});
-const L={'De Kalkovens':['erik','berrie','jeanet'],'Oranje Boven':['hannibal','martijn','ruben'],'De Lijstduwers':['bert','stan','gea','arnoud'],'Zonder Poespas':['rien','werner','michel']};
+const L={'De Kalkovens':['erik','berrie','jeanet'],'Oranje Boven':['hannibal','martijn','ruben'],'De Lijstduwers':['bert','gea'],'Zonder Poespas':['rien','werner','michel']};
 const past=()=>S.evaluate(()=>{const o=document.querySelector('.onder').getBoundingClientRect(),k=document.querySelector('h2').getBoundingClientRect();return [...document.querySelectorAll('.plek3,.plek3 svg,.rest li')].filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>1900||r.top<k.bottom-10||r.bottom>o.top+30}).length+[...document.querySelectorAll('.namen3')].filter(e=>e.scrollHeight>e.clientHeight+2).length});
 async function ronde(naam,extra){
  await m('reset');const T={};for(const [n,l] of Object.entries(L))T[n]=(await rpc('quiz_join',{p_name:n,p_people:l})).token;for(const n of extra)T[n]=(await rpc('quiz_join',{p_name:n})).token;

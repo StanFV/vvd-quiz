@@ -12,9 +12,9 @@ await B.goto(U);await B.waitForSelector('[data-lid=erik][disabled]');await B.fil
 await B.click('#wie');await B.click('[data-lid=bert]');await B.click('.knop');await B.waitForFunction(()=>document.querySelectorAll('.dansers figure').length===3);
 await Q.goto(U+'/quizmaster');await Q.fill('input','test');await Q.click('.knop');await Q.click('[data-indeling]');
 await Q.fill('[data-nieuw=team] input','De Lijstduwers');await Q.click('[data-nieuw=team] button');await Q.waitForSelector('[data-wie=bert] option >> text=De Lijstduwers',{state:'attached'});
-for(const x of ['bert','stan','gea','rien','werner','michel']){await Q.selectOption(`[data-wie=${x}]`,{label:'De Lijstduwers'});await Q.waitForFunction(x=>document.querySelector(`[data-wie=${x}]`).value,x);await Q.waitForTimeout(150)}
-await foto(Q,'indeling');await Q.click('#nee');await S.waitForFunction(()=>document.querySelectorAll('.vloer figure').length===12);await S.waitForTimeout(700);
+for(const x of ['bert','gea','rien','werner','michel']){await Q.selectOption(`[data-wie=${x}]`,{label:'De Lijstduwers'});await Q.waitForFunction(x=>document.querySelector(`[data-wie=${x}]`).value,x);await Q.waitForTimeout(150)}
+await foto(Q,'indeling');await Q.click('#nee');await S.waitForFunction(()=>document.querySelectorAll('.vloer figure').length===11);await S.waitForTimeout(700);
 await Promise.all([foto(Q,'quizmaster'),foto(A,'lobby',true),foto(S,'scherm')]);
 const st=await m('state',{full:true}),wint=st.teams.find(t=>t.name==='De Lijstduwers').id;await m('points',{team:wint,qid:2,points:1});await m('goto',{idx:st.last});for(let sub=0;sub<3;sub++)await m('next',{idx:st.last,sub});
-await S.waitForSelector('.p1:not(.dicht) figure');await A.waitForSelector('.dansers figure >> nth=5');await S.waitForTimeout(900);await Promise.all([foto(S,'finale'),foto(A,'winnaar',true)]);
+await S.waitForSelector('.p1:not(.dicht) figure');await A.waitForSelector('.dansers figure >> nth=4');await S.waitForTimeout(900);await Promise.all([foto(S,'finale'),foto(A,'winnaar',true)]);
 console.log('fouten',fouten);assert(!fouten.length);await m('reset');await b.close();
