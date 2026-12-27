@@ -41,6 +41,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/007_quizmaster_deelt_in.sql` | Teams kiezen niet meer zelf hun leden, alleen de quizmaster deelt in |
 | `supabase/migrations/008_aanmelden_slot.sql` | Slotje: aanmelden open of dicht (`quiz.state.open`). Vervangt `quiz_join` en `quiz_teams` |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
+| `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML |
 | `test/` | Lokale server en tests |
 
 ## Hoe het werkt
@@ -89,7 +90,7 @@ npm run server    # app op http://localhost:4173, quizmastercode "test"
 npm run e2e       # speelt de hele quiz met twee telefoons, met de server aan
 ```
 
-Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run dans` test het indelen van de teams en de poppetjes. `npm run stand` test de onthulling en het geluid. `npm run scherm` bekijkt de presentatie met twaalf teams. `npm run load` meet de snelheid met twaalf teams.
+Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run dans` test het indelen van de teams en de poppetjes. `npm run stand` test de onthulling en het geluid. `npm run onderdelen` test de keuzelijsten en vensters. `npm run scherm` bekijkt de presentatie met twaalf teams. `npm run load` meet de snelheid met twaalf teams.
 
 ## Iets aanpassen
 
@@ -116,6 +117,7 @@ VVD-huisstijl, gelijk aan de presentatie van de quiz.
 - Lettertype Aeonik Bold (ingekort tot Latijnse tekens), titels eindigen met een punt
 - Elk scherm heeft een thema: `o` oranje, `b` blauw, `w` wit. De antwoorden van een ronde hebben een ander thema dan de vragen
 - Kaarten hebben rechte hoeken en een harde schaduw, het vraagnummer staat in de VVD-pijl
+- Gebruik geen standaardlijsten of -vensters van de browser. Elk venster heeft een kruisje
 - Geen los label of kopje boven een titel
 - Geen lange gedachtestrepen in teksten en geen komma voor "en" in een opsomming
 - Het spelersportaal is gemaakt voor een smalle telefoon, het quizmasterportaal voor een laptop achter de schermen (antwoorden zijn daar zichtbaar, dus niet op de beamer) en de presentatie voor een beamer in 16:9

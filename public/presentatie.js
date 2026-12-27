@@ -147,7 +147,7 @@ addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.ctrlKey
 const vol = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {});
 $('#vol').onclick = vol; doek.ondblclick = vol;
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) vol(); });
-document.addEventListener('fullscreenchange', () => document.body.classList.toggle('vol', !!document.fullscreenElement));
+document.addEventListener('fullscreenchange', () => { const v = !!document.fullscreenElement; document.body.classList.toggle('vol', v); $('#vol').innerHTML = v ? '<span aria-hidden="true">✕</span> Sluit volledig scherm' : 'Volledig scherm'; $('#vol').blur(); wakker(); });
 let rust; const wakker = () => { document.body.classList.remove('stil'); clearTimeout(rust); rust = setTimeout(() => document.body.classList.add('stil'), 3000); };
 addEventListener('mousemove', wakker); wakker();
 const aan = () => { if (!document.hidden) { navigator.wakeLock?.request('screen').catch(() => {}); poll(); } };

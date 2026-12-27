@@ -190,3 +190,58 @@ dialog .fout{border:2px solid var(--rood);margin-top:12px}
 .ronde1 .ok i{background:var(--groen);color:var(--blauw)}.ronde1 .nee i{background:var(--rood)}
 .ronde1 small{display:block;font-size:15px;margin-top:2px}.ronde1 .nee small{color:var(--rood)}.ronde1 .ok small{color:#08701f}.ronde1 b{font-size:21px}
 .stand .dicht{opacity:.6}
+
+/* keuzelijst in VVD-stijl (onderdelen.js). De echte select blijft onzichtbaar bestaan */
+select[data-mooi]{position:absolute!important;width:1px!important;min-width:0!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none;overflow:hidden}
+.keus{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;min-height:56px;padding:12px 14px;font-size:21px;line-height:1.15;text-align:left;background:#fff;color:var(--blauw);border:3px solid var(--blauw);transition:background .15s,box-shadow .15s}
+.b .keus{border-color:#fff}
+.keus span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.keus.leeg span{color:#4a5fc0}
+.keus svg{width:18px;flex:none;color:var(--oranje);transition:transform .2s cubic-bezier(.2,1.4,.4,1)}
+.keus[aria-expanded=true]{box-shadow:5px 5px 0 var(--oranje)}.keus[aria-expanded=true] svg{transform:rotate(180deg)}
+.o .keus[aria-expanded=true]{box-shadow:5px 5px 0 var(--blauw)}
+.keuslijst{position:fixed;inset:auto;z-index:20;margin:0;padding:0;border:3px solid var(--blauw);background:#fff;color:var(--blauw);box-shadow:8px 8px 0 var(--oranje);overflow:auto;overscroll-behavior:contain;font-size:18px;line-height:1.2;text-align:left;scrollbar-width:thin;scrollbar-color:var(--oranje) var(--licht);transform-origin:50% 0;animation:rolin .18s cubic-bezier(.2,.9,.3,1) both}
+.o .keuslijst{box-shadow:8px 8px 0 var(--blauw)}
+.keuslijst.op{transform-origin:50% 100%}.keuslijst.weg{animation:roluit .13s ease-in both;pointer-events:none}
+.keuslijst p{position:sticky;top:0;z-index:1;background:var(--blauw);color:#fff;font-size:15px;padding:8px 14px}
+.keuslijst [data-i]{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;padding:9px 14px;cursor:pointer;transition:background .1s,padding .12s}
+.keuslijst .hier{background:var(--licht);padding-left:20px}
+.keuslijst [aria-selected=true]{background:var(--groen)}.keuslijst [aria-selected=true]::after{content:"✓"}
+@keyframes rolin{from{opacity:0;transform:scaleY(.6)}}
+@keyframes roluit{to{opacity:0;transform:scaleY(.7)}}
+.bar .keus{width:auto;flex:1;max-width:440px;min-height:52px;font-size:17px;border-color:#fff;padding:8px 14px}
+.indeling .keus{min-height:46px;font-size:17px;padding:6px 12px;border-color:var(--blauw)}
+
+/* vensters: kruisje, komen en gaan in beweging */
+.sluit{position:sticky;top:0;float:right;z-index:3;width:46px;height:46px;margin:-12px -12px 6px 14px;display:grid;place-items:center;background:var(--blauw);color:#fff;transition:background .15s}
+.sluit svg{width:18px;transition:transform .25s cubic-bezier(.2,1.4,.4,1)}
+dialog{opacity:0;transform:translateY(26px) scale(.96);transition:opacity .2s,transform .26s cubic-bezier(.2,1.2,.4,1),display .26s allow-discrete,overlay .26s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+dialog::backdrop{opacity:0;transition:opacity .2s,display .26s allow-discrete,overlay .26s allow-discrete}dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{opacity:0;transform:translateY(26px) scale(.96)}dialog[open]::backdrop{opacity:0}}
+
+/* beweging bij aanwijzen, drukken en een nieuw scherm */
+.knop,.klein,.keuze,.lid,.stap button,.chips button{transition:transform .12s,box-shadow .12s,background .15s,color .15s}
+main.in>*,.podium>*{animation:opkomen .38s cubic-bezier(.2,.9,.3,1) both}
+main.in>:nth-child(2),.podium>:nth-child(2){animation-delay:.06s}main.in>:nth-child(3),.podium>:nth-child(3){animation-delay:.12s}main.in>:nth-child(n+4),.podium>:nth-child(n+4){animation-delay:.18s}
+.podium>.confetti{animation:none}
+@keyframes opkomen{from{opacity:0;transform:translateY(18px)}}
+.keuze[aria-pressed=true]{animation:gekozen .22s ease-out}
+@keyframes gekozen{50%{transform:scale(1.025)}}
+.klein:active,.stap button:active,.chips button:active,.sluit:active{transform:scale(.95)}
+.keuze:active,.lid:active{transform:translate(2px,2px)}
+input{transition:box-shadow .15s}input:focus{outline:none;box-shadow:5px 5px 0 var(--groen)}
+@media (hover:hover){
+.knop:not(:disabled):not(:active):hover{transform:translate(-2px,-2px)}
+.bar .knop:not(.terug):not(:disabled):hover{background:#ff7d26}.bar .terug:hover{background:#fff;color:var(--blauw)}
+.klein:not(.licht):not(:disabled):hover{background:var(--oranje)}.klein.licht:not(:disabled):hover{background:var(--blauw);color:#fff}
+.stap button:not(:disabled):hover{background:var(--oranje)}.sluit:hover{background:var(--oranje)}.sluit:hover svg{transform:rotate(90deg)}
+.keuze:not([aria-pressed=true]):hover,.keus:hover{background:var(--licht)}.w .keuze:not([aria-pressed=true]):hover{background:#fff}
+}
+.stap button:disabled{opacity:.35;cursor:default}
+@media (max-width:900px){.bar .keus{order:-1;flex:1 0 100%;max-width:none;min-height:46px}}
+@media (max-width:640px){.indeling li .keus{grid-column:2/-1}}
+/* titel en kruisje blijven staan als een venster schuift */
+dialog{overflow:auto;max-height:92dvh}
+dialog h3{position:sticky;top:-26px;z-index:2;margin:-26px -26px 6px;padding:26px 84px 10px 26px;background:#fff}
+.sluit{top:-10px}
+.zijkop{justify-content:flex-start}.zijkop h3{margin-right:auto}
