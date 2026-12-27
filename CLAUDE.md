@@ -32,6 +32,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/001_schema.sql` | Tabellen en functies |
 | `supabase/migrations/002_vragen.sql` | Vragen, antwoorden en volgorde. **Gegenereerd** door `test/seed.py` |
 | `supabase/migrations/003_presentatie.sql` | Functie voor de presentatie |
+| `supabase/migrations/004_raden_per_hint.sql` | Vervangt `quiz_answer` en `quiz_screen` |
 | `supabase/migrations/004_deelnemers.sql` | Deelnemers en teamindeling |
 | `public/poppetje.js` | Dansende poppetjes met foto als hoofd |
 | `public/img/hoofd/` | Uitgeknipte hoofden, gemaakt met `test/hoofden.py` |
@@ -62,7 +63,7 @@ Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren
 |---|---|---|
 | `text` | 1, 2, 4, 9, 11 t/m 14, 17 t/m 23 | 1 per goed onderdeel |
 | `choice`, `tf`, `match`, `numbers` | 5 en 15, 16, 10, 6 | 1 per goed onderdeel |
-| `hint` | 3 | 3, 2 of 1, afhankelijk van het aantal hints. Eén keer raden |
+| `hint` | 3 | Eén gok per hint. De eerste goede gok telt: 3, 2 of 1 punt |
 | `list` | 7 | 60 seconden, 3 punten voor het team met de meeste kernen |
 | `closest` | 8, 99 | 1 punt voor wie het dichtstbij zit (99 beslist alleen gelijkspel) |
 

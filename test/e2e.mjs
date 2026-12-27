@@ -17,7 +17,7 @@ for(let n=1;n<90;n++){
  if(type==='tf')for(let j=0;j<4;j++)await A.click(`.keuze[data-i="${j}"] >> nth=0`);
  if(type==='match')for(let j=0;j<4;j++)await A.selectOption(`select[data-i="${j}"]`,'Ane');
  if(type==='num'){for(let j=0;j<7;j++)await A.click('[data-i="0"][data-d="1"]')}
- if(type==='hint'&&(await A.$$('.hint')).length===2){await A.fill('#raad input','Erica Terpstra');await A.click('#raad .knop');await A.waitForSelector('text=Jullie hebben geraden')}
+ if(type==='hint'&&1){const g=['Neelie Kroes','Erica Terpstra','Annemarie Jorritsma'][(await A.$$('.hint')).length-1];await A.fill('#raad input',g);await A.click('#raad .knop');await A.waitForSelector('text=Jullie gok bij hint')}
  if(type==='list'){await A.fill('#lijst input','Slagharen');await A.press('#lijst input','Enter');await A.fill('#lijst input','lutten, Ane');await A.press('#lijst input','Enter')}
  await P.waitForTimeout(600);const over=await P.evaluate(()=>{const d=document.querySelector('#doek'),r=[];const o=d.querySelector('.onder')?.getBoundingClientRect();for(const e of d.querySelectorAll('.mid>*,.kop2 h2,.ronde>*,.lob>*,h1,.kaart,figure,li,strong')){const b=e.getBoundingClientRect();if(b.right>1900||b.bottom>1075||(e.closest('.mid')&&(b.bottom>o.top+4||b.top<(d.querySelector('.kop2,h2')?.getBoundingClientRect().bottom||0)-4)))r.push(e.className||e.tagName)}return r});if(over.length)console.log('te groot',k,[...new Set(over)].join());
  await shot(k);

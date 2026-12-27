@@ -116,7 +116,7 @@ function render() {
   const head = `<div class="vraag">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${esc(s.q.title)}</h2></div>`;
   if (s.kind === 'a') {
     const n = S.points, mine = (S.mine || []).filter(Boolean), list = s.q.type === 'list';
-    const own = list ? `Jullie hadden ${S.cnt} ${S.cnt === 1 ? 'kern' : 'kernen'} goed` : !mine.length ? 'Jullie hebben niets ingevuld' : (s.ans.length === 1 || s.qid === 4) ? 'Jullie antwoord: ' + mine.map(esc).join(' en ') : '';
+    const own = list ? `Jullie hadden ${S.cnt} ${S.cnt === 1 ? 'kern' : 'kernen'} goed` : !mine.length ? 'Jullie hebben niets ingevuld' : s.q.type === 'hint' ? S.mine.map((x, i) => x && `Hint ${i + 1}: ${esc(x)}`).filter(Boolean).join('<br>') : (s.ans.length === 1 || s.qid === 4) ? 'Jullie antwoord: ' + mine.map(esc).join(' en ') : '';
     const res = s.qid === 99 ? `<div class="kaart uitslag">${own}</div>` : `<div class="kaart uitslag ${n ? 'goed' : ''}"><b>${n ? '+' + punten(n) : 'Geen punten'}</b>${own}</div>`;
     return shell(th, head + res + answerHtml(s, S.hits, S.mine), 5);
   }
@@ -144,7 +144,9 @@ function question(s, th, head) {
     b += `<p class="kaart" id="rest"></p><div class="velden" style="gap:11px">${q.fields.map((f, i) => `<div class="getal"><span>${esc(f)}</span><div class="stap"><button data-i="${i}" data-d="-1" aria-label="${esc(f)} één minder">−</button><b data-n="${i}"></b><button data-i="${i}" data-d="1" aria-label="${esc(f)} één meer">+</button></div></div>`).join('')}</div>`;
   } else if (q.type === 'hint') {
     b += q.hints.map((h, i) => `<div class="kaart hint"><small>Hint ${i + 1}<em>${punten(3 - i)}</em></small><p>${esc(h)}</p></div>`).join('');
-    b += S.mine ? `<div class="kaart goed">Jullie hebben geraden: ${esc(S.mine[0])}</div>` : `<form id="raad" class="velden"><label><span>Wie is het?</span><input name="g" maxlength="80" autocomplete="off" placeholder="Jullie antwoord" value="${esc($('#raad input')?.value || '')}"></label><button class="knop">Raad nu voor ${punten(3 - S.sub)}</button><p class="fout" role="alert"></p></form>`;
+    const m = S.mine || [], vast = m[S.sub];
+    b += m.map((x, i) => x && i < S.sub ? `<p class="note">Bij hint ${i + 1} dachten jullie: ${esc(x)}</p>` : '').join('');
+    b += vast ? `<div class="kaart">Jullie gok bij hint ${S.sub + 1}: ${esc(vast)}</div>${S.sub < 2 ? '<p class="note">Twijfel je? Bij de volgende hint mag je nog een keer.</p>' : ''}` : `<form id="raad" class="velden"><label><span>Wie is het?</span><input name="g" maxlength="80" autocomplete="off" placeholder="Jullie antwoord" value="${esc($('#raad input')?.value || '')}"></label><button class="knop">Raad nu voor ${punten(3 - S.sub)}</button><p class="fout" role="alert"></p></form>`;
   } else if (q.type === 'list') {
     b += S.sub === 0 ? '<p class="kaart" style="font-size:22px">Houd je duimen klaar. De klok start zo.</p>'
       : `<div><p class="klok" id="klok" role="timer"></p><div class="balk"><i id="balk"></i></div></div><form id="lijst" class="rij"><input name="k" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Typ een kern" aria-label="Kern" enterkeyhint="send"><button class="knop">Voeg toe</button></form><div class="chips" id="chips"></div>`;
@@ -163,7 +165,7 @@ function question(s, th, head) {
   }
   if ($('#raad')) $('#raad').onsubmit = async e => {
     e.preventDefault(); const g = e.target.g.value.trim(); if (!g) return; const bt = $('button', e.target); bt.disabled = true;
-    try { const r = await rpc('quiz_answer', { p_token: token, p_qid: id, p_value: [g] }); if (r.error) throw 0; rev = 0; await poll(); if ($('#raad')) { rev = 0; await poll(); } }
+    try { const r = await rpc('quiz_answer', { p_token: token, p_qid: id, p_value: [g] }); if (r.error && r.error !== 'al_geraden') throw 0; rev = 0; await poll(); if ($('#raad')) { rev = 0; await poll(); } }
     catch { $('.fout', e.target).textContent = 'Versturen lukt niet. Probeer het opnieuw.'; bt.disabled = false; }
   };
   if ($('#lijst')) {
