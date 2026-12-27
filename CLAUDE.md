@@ -41,7 +41,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/007_quizmaster_deelt_in.sql` | Teams kiezen niet meer zelf hun leden, alleen de quizmaster deelt in |
 | `supabase/migrations/008_aanmelden_slot.sql` | Slotje: aanmelden open of dicht (`quiz.state.open`). Vervangt `quiz_join` en `quiz_teams` |
 | `supabase/migrations/009_groeten_en_rondewinst.sql` | Emoji sturen, winnaar van de ronde. Vervangt `quiz_player` en `quiz_screen` |
-| `supabase/migrations/010_opdrachten.sql` | Vier opdrachten voor de tussenstand van ronde 2 t/m 5. Verschuift `quiz.steps`, dus alleen uitvoeren als er geen quiz loopt. Vervangt `quiz_answer`, `quiz_player`, `quiz_master` en `quiz_screen` |
+| `supabase/migrations/011_opdrachten.sql` | Vier opdrachten voor de tussenstand van ronde 2 t/m 5. Verschuift `quiz.steps`, dus alleen uitvoeren als er geen quiz loopt. Vervangt `quiz_answer`, `quiz_player`, `quiz_master` en `quiz_screen` |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
 | `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML |
 | `test/` | Lokale server en tests |
