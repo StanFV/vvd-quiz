@@ -41,9 +41,10 @@ export function answerHtml(step, hits, mine) {
   const per = hits && a.length === hits.length && a.length > 1 && step.qid !== 4;
   return `<ul class="ans ${a.some(x => x.img) ? 'foto' : ''} ${a.length === 1 ? 'een' : ''}">${a.map((x, i) => `<li class="pop">${x.img ? `<img src="/img/${x.img}.jpg" alt="">` : ''}<div>${x.l ? `<small>${esc(x.l)}</small>` : ''}<strong>${esc(x.t)}</strong>${x.n ? `<em>${esc(x.n)}</em>` : ''}${per ? `<i class="${hits[i] ? 'ok' : 'nee'}">${hits[i] ? '✓ Goed' : mine?.[i] ? '✗ ' + esc(mine[i]) : '✗ Niet ingevuld'}</i>` : ''}</div></li>`).join('')}</ul>`;
 }
-export function standHtml(list, me, final) {
+// dicht: plekken die nog niet onthuld zijn, alleen voor de quizmaster
+export function standHtml(list, me, final, dicht = []) {
   if (!list.length) return '<p>Er zijn nog geen teams.</p>';
-  return `<ol class="stand">${list.map(t => `<li class="${t.id === me ? 'ik' : ''} ${final && t.rank === 1 ? 'top' : ''}"><b>${t.rank}</b><span>${esc(t.name)}${final && t.dist != null ? `<small>${t.dist} ernaast bij de gelijkspelvraag</small>` : ''}</span><strong>${t.points}</strong></li>`).join('')}</ol>`;
+  return `<ol class="stand">${list.map(t => `<li class="${t.id === me ? 'ik' : ''} ${final && t.rank === 1 && !dicht.includes(1) ? 'top' : ''} ${dicht.includes(t.rank) ? 'dicht' : ''}"><b>${t.rank}</b><span>${esc(t.name)}${final && t.dist != null ? `<small>${t.dist} ernaast bij de gelijkspelvraag</small>` : ''}${dicht.includes(t.rank) ? '<small>Nog geheim</small>' : ''}</span><strong>${t.points}</strong></li>`).join('')}</ol>`;
 }
 // Beeld bij de vraag (zonder invulvelden)
 export const beeld = q => (q.emoji ? `<p class="emoji pop">${q.emoji}</p>` : '') + (q.big ? `<p class="big pop">${esc(q.big)}</p>` : '') + (q.img ? `<img class="beeld pop" src="/img/${q.img}.jpg" alt="Uitsnede van een overhemd met bloemetjes">` : '') + (q.note ? `<p class="note">${esc(q.note)}</p>` : '');

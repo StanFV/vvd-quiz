@@ -130,3 +130,63 @@ dialog{border:0;padding:26px;color:var(--blauw);max-width:420px;margin:auto;box-
 dialog::backdrop{background:rgba(6,31,155,.75)}dialog h3{font-size:26px;margin-bottom:10px;line-height:1.1}dialog .rij{margin-top:18px;flex-wrap:wrap}
 @media (max-width:900px){.meester{grid-template-columns:minmax(0,1fr)}.podium{padding:22px}.podium .confetti{display:none}.podium .emoji,.podium .big{font-size:72px}.zij{padding:22px 22px 170px}
 .bar{flex-wrap:wrap;gap:10px;padding:10px 14px max(10px,env(safe-area-inset-bottom))}.bar select{order:-1;flex:1 0 100%;max-width:none;min-height:44px}.bar .knop{flex:1;min-width:0;font-size:20px}.bar .terug{flex:none;margin:0}}
+
+/* poppetjes: alles danst op dezelfde tel */
+.pop3{display:block;width:100%;height:auto;overflow:visible;font-family:Aeonik,Arial,sans-serif;font-weight:700}
+.pop3 g{transform-box:view-box}
+.lijf{transform-origin:100px 290px}.kopf{transform-origin:100px 150px}.al{transform-origin:70px 172px}.ar{transform-origin:130px 172px}.bl{transform-origin:86px 230px}.br{transform-origin:114px 230px}
+.zwaai .lijf{animation:wieg 1s ease-in-out infinite alternate}.zwaai .al{animation:armlhoog .5s ease-in-out infinite alternate}.zwaai .ar{animation:armrhoog .5s ease-in-out infinite alternate}.zwaai .kopf{animation:knik 1s ease-in-out infinite alternate-reverse}
+.twist .lijf{animation:draai .5s ease-in-out infinite alternate}.twist .al,.twist .ar{animation:zwier .5s ease-in-out infinite alternate}.twist .kopf{animation:knik .5s ease-in-out infinite alternate-reverse}.twist .bl,.twist .br{animation:knik .5s ease-in-out infinite alternate}
+.spring .lijf{animation:hup 1s infinite}.spring .al{animation:juichl 1s ease-in-out infinite}.spring .ar{animation:juichr 1s ease-in-out infinite}.spring .bl{animation:spreidl 1s ease-in-out infinite}.spring .br{animation:spreidr 1s ease-in-out infinite}
+.robot .al{animation:robl 2s steps(1) infinite}.robot .ar{animation:robr 2s steps(1) infinite}.robot .kopf{animation:robk 2s steps(1) infinite}.robot .lijf{animation:veer .5s ease-in-out infinite alternate}
+.schop .bl{animation:schopl 1s ease-in-out infinite}.schop .br{animation:schopr 1s ease-in-out infinite}.schop .lijf{animation:veer .25s ease-in-out infinite alternate}.schop .al{animation:armlhoog 1s ease-in-out infinite alternate}.schop .ar{animation:armrhoog 1s ease-in-out infinite alternate-reverse}
+.wiegel .lijf{animation:wieg .5s ease-in-out infinite alternate}.wiegel .al{animation:juichl 2s ease-in-out infinite}.wiegel .ar{animation:juichr 2s ease-in-out -1s infinite}.wiegel .kopf{animation:knik .5s ease-in-out infinite alternate}
+@keyframes wieg{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes knik{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes zwier{from{transform:rotate(-38deg)}to{transform:rotate(38deg)}}
+@keyframes draai{from{transform:skewX(-8deg) scaleY(.96)}to{transform:skewX(8deg) scaleY(.96)}}
+@keyframes veer{from{transform:none}to{transform:scale(1.03,.95)}}
+@keyframes armlhoog{from{transform:rotate(75deg)}to{transform:rotate(120deg)}}
+@keyframes armrhoog{from{transform:rotate(-75deg)}to{transform:rotate(-120deg)}}
+@keyframes hup{0%,100%{transform:scale(1.05,.92);animation-timing-function:cubic-bezier(.2,.7,.4,1)}50%{transform:translateY(-26px) scale(.98,1.03);animation-timing-function:cubic-bezier(.6,0,.8,.3)}}
+@keyframes juichl{0%,100%{transform:none}50%{transform:rotate(115deg)}}
+@keyframes juichr{0%,100%{transform:none}50%{transform:rotate(-115deg)}}
+@keyframes spreidl{0%,100%{transform:none}50%{transform:rotate(24deg)}}
+@keyframes spreidr{0%,100%{transform:none}50%{transform:rotate(-24deg)}}
+@keyframes schopl{0%,50%,100%{transform:none}25%{transform:rotate(58deg)}}
+@keyframes schopr{0%,50%,100%{transform:none}75%{transform:rotate(-58deg)}}
+@keyframes robl{0%{transform:rotate(45deg)}25%{transform:rotate(130deg)}50%{transform:rotate(-20deg)}75%{transform:rotate(90deg)}}
+@keyframes robr{0%{transform:rotate(-130deg)}25%{transform:rotate(-45deg)}50%{transform:rotate(-90deg)}75%{transform:rotate(20deg)}}
+@keyframes robk{0%{transform:rotate(-10deg)}25%{transform:rotate(10deg)}50%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.b .dansers{--pop:#78a5fb}
+.dansers{margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:16px 10px}
+.dansers figure{margin:0;width:92px;text-align:center}.dansers figcaption{font-size:16px;margin-top:4px;overflow-wrap:anywhere}
+
+/* teamleden kiezen */
+.leden{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;padding:0;min-width:0}
+.leden legend{padding:0;font-size:18px;margin-bottom:8px}
+.lid{background:#fff;color:var(--blauw);border:4px solid #fff;padding:10px 4px 8px;display:grid;justify-items:center;align-content:start;gap:4px;font-size:16px;line-height:1.1;min-width:0}
+.lid .pop3{width:72px;background:none}.lid span{overflow-wrap:anywhere}.lid small{font-size:14px;overflow-wrap:anywhere}
+.lid[aria-pressed=true]{background:var(--groen);border-color:var(--blauw)}
+.lid[aria-pressed=true]::after{content:"✓ Doet mee";font-size:14px}
+.lid:disabled{opacity:.55;cursor:default}
+.tekstknop{background:none;color:inherit;text-decoration:underline;text-underline-offset:4px;min-height:44px;align-self:center;font-size:18px}
+
+/* teams samenstellen door de quizmaster */
+dialog.breed{max-width:min(760px,94vw);width:100%;max-height:92dvh;overflow:auto}
+.indeling{list-style:none;padding:0;display:grid;gap:0;margin:14px 0}
+.indeling li{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,240px) auto;gap:12px;align-items:center;border-top:3px solid var(--blauw);padding:6px 0}
+.indeling .pop3{width:44px}.indeling select{min-height:44px;font-size:17px;padding:6px 10px;border-color:var(--blauw)}
+.erbij{display:grid;grid-template-columns:1fr 1fr;gap:14px}.erbij form{display:flex;gap:8px}.erbij .klein{white-space:nowrap}.erbij input{min-height:44px;font-size:17px;padding:6px 10px;border-color:var(--blauw);min-width:0}
+dialog .fout{border:2px solid var(--rood);margin-top:12px}
+.antw.wie{overflow-wrap:anywhere}
+@media (max-width:640px){.erbij{grid-template-columns:1fr}.indeling li{grid-template-columns:40px minmax(0,1fr) auto}.indeling li select{grid-column:2/-1}}
+
+/* overzicht van de ronde op de telefoon, en geheime plekken bij de quizmaster */
+.rondekop{font-size:22px;line-height:1.15;margin-top:4px}
+.ronde1{list-style:none;padding:0;display:grid;gap:9px}
+.ronde1 li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--kaart);color:var(--kfg);padding:10px 14px;font-size:19px;line-height:1.2}
+.ronde1 i{font-style:normal;width:36px;height:36px;display:grid;place-items:center;font-size:22px;background:var(--blauw);color:#fff}
+.ronde1 .ok i{background:var(--groen);color:var(--blauw)}.ronde1 .nee i{background:var(--rood)}
+.ronde1 small{display:block;font-size:15px;margin-top:2px}.ronde1 .nee small{color:var(--rood)}.ronde1 .ok small{color:#08701f}.ronde1 b{font-size:21px}
+.stand .dicht{opacity:.6}

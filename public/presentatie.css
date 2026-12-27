@@ -54,3 +54,33 @@ html,body{height:100%;overflow:hidden}
 #doek .stand .top{font-size:72px}#doek .stand.dicht .top{font-size:44px}
 #vol{position:fixed;right:22px;top:22px;z-index:8;background:#fff;color:var(--blauw);transition:opacity .3s}
 body.stil{cursor:none}body.stil #vol,body.vol #vol{opacity:0;pointer-events:none}
+
+/* dansvloer */
+#doek .dansers{flex-wrap:nowrap;gap:0 14px;align-items:flex-end;margin:0}
+#doek .dansers figure{width:var(--w);flex:none}#doek .dansers figcaption{font-size:calc(var(--w)*.2);white-space:nowrap}
+.lob.klein2{grid-template-columns:1fr 470px}.lob.klein2 .qr{width:470px;padding:24px}#doek .lob.klein2 h1{font-size:128px}.lob.klein2 p{font-size:48px;margin-top:24px}.lob.klein2 p strong{font-size:70px}
+.vloer{display:flex;align-items:flex-end;gap:36px;flex:1;min-width:0}
+.vloer section{display:grid;gap:10px;min-width:0}.vloer section>b{background:#fff;color:var(--blauw);font-size:clamp(20px,calc(var(--w)*.2),30px);padding:6px 14px;justify-self:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#doek .onder.dans{height:300px}
+
+/* podium: plek 3, 2 en 1 worden los onthuld */
+#doek .mid.laag{justify-content:flex-end}
+.erepodium{display:flex;justify-content:center;align-items:flex-end;gap:56px}.erepodium.metrest{justify-content:space-between}
+.treden{display:flex;align-items:flex-end;gap:14px;flex:none}
+.plek3{width:var(--breed);display:grid;gap:12px}.plek3 .dansers{padding:0 4px}#doek .plek3 .dansers{gap:0 10px}#doek .plek3 .dansers figcaption{display:none}
+.blok{background:#fff;color:var(--blauw);box-shadow:12px 12px 0 var(--sch);padding:20px 24px;display:flex;flex-direction:column;gap:6px;text-align:center;min-width:0}
+.p1 .blok{height:400px}.p2 .blok{height:320px}.p3 .blok{height:260px}
+.blok>b{font-size:84px;line-height:.95;color:var(--oranje)}.p1 .blok>b{font-size:120px}
+.namen3{flex:1;min-height:0;display:grid;align-content:center;gap:4px;overflow:hidden}.namen3 strong{font-size:50px;line-height:1.02;overflow-wrap:anywhere}.metrest .namen3 strong{font-size:42px}
+#doek .namen3.veel strong{font-size:32px}#doek .namen3.propvol{grid-template-columns:1fr 1fr}#doek .namen3.propvol strong{font-size:20px}.namen3 small{display:block;font-size:24px}
+.blok em{font-style:normal;font-size:40px;line-height:1}
+.plek3.dicht .blok{background:var(--donker);color:#fff}.vraagteken{font-size:130px;line-height:1;margin:auto;animation:wacht 1s ease-in-out infinite}
+.p3 .vraagteken{font-size:100px}
+.plek3.nieuw .blok{animation:omhoog .6s cubic-bezier(.2,1.4,.4,1) both;transform-origin:50% 100%}.plek3.nieuw .dansers{animation:pop .4s .45s ease-out both}
+.plek3.p1:not(.dicht) .blok{background:var(--groen)}.plek3.p1:not(.dicht) .blok>b{color:var(--blauw)}
+@keyframes omhoog{from{transform:scaleY(.1)}}
+@keyframes wacht{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) scale(1.12)}}
+#doek .stand.rest{flex:1;min-width:0;gap:10px;column-gap:14px;align-self:flex-end}#doek .stand.rest li{font-size:34px;padding:10px 18px;grid-template-columns:52px 1fr auto}
+#doek .stand.rest.smal li{font-size:20px;padding:12px 10px;grid-template-columns:32px 1fr auto}
+#geluid{position:fixed;right:22px;top:74px;z-index:8;background:#fff;color:var(--blauw);transition:opacity .3s}
+body.stil:not(.doof) #geluid{opacity:0;pointer-events:none}

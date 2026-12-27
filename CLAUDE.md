@@ -33,23 +33,35 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/002_vragen.sql` | Vragen, antwoorden en volgorde. **Gegenereerd** door `test/seed.py` |
 | `supabase/migrations/003_presentatie.sql` | Functie voor de presentatie |
 | `supabase/migrations/004_raden_per_hint.sql` | Vervangt `quiz_answer` en `quiz_screen` |
+| `supabase/migrations/005_deelnemers.sql` | Deelnemers en teamindeling |
+| `public/poppetje.js` | Dansende poppetjes met foto als hoofd |
+| `public/img/hoofd/` | Uitgeknipte hoofden, gemaakt met `test/hoofden.py` |
+| `supabase/migrations/006_onthulling.sql` | Stand plek voor plek onthullen en overzicht per ronde. Vervangt `quiz_player`, `quiz_master` en `quiz_screen` |
+| `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
 | `test/` | Lokale server en tests |
 
 ## Hoe het werkt
 
-Supabase-project `VVD-quiz` (ref `sopxapzhpccdmelcadxi`). Alle tabellen staan in het schema `quiz`, dat niet via de API bereikbaar is. De app gebruikt alleen vijf functies in `public`, aangeroepen met `rpc()` uit `common.js`:
+Supabase-project `VVD-quiz` (ref `sopxapzhpccdmelcadxi`). Alle tabellen staan in het schema `quiz`, dat niet via de API bereikbaar is. De app gebruikt alleen acht functies in `public`, aangeroepen met `rpc()` uit `common.js`:
 
-- `quiz_join(p_name)` meldt een team aan en geeft een geheim token terug (bewaard in localStorage)
+- `quiz_join(p_name, p_people)` meldt een team aan, eventueel met teamleden, en geeft een geheim token terug (bewaard in localStorage)
 - `quiz_player(p_token, p_rev)` geeft het huidige scherm voor dat team
 - `quiz_answer(p_token, p_qid, p_value)` slaat een antwoord op en kijkt het meteen na
 - `quiz_master(p_code, p_action, p_arg)` met acties `state`, `next`, `prev`, `goto`, `points`, `remove`, `reset`
 - `quiz_screen(p_rev)` geeft het scherm voor de presentatie. Openbaar en zonder token, dus zet hier nooit iets in wat spelers nog niet mogen zien
+- `quiz_people()` geeft alle deelnemers met hun team. Openbaar, dus zonder tokens
+- `quiz_members(p_token, p_people)` past de leden van het eigen team aan, tot de quiz begint
+- `quiz_teams(p_code, p_action, p_arg)` voor de quizmaster, met acties `assign`, `team`, `guest`, `unguest`
 
-Deze functies zijn bewust `security definer` en open voor `anon`. De eerste vier controleren zelf het token of de code, waar dat nodig is. De melding daarover in de Supabase-adviezen is dus verwacht.
+Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren zelf het token of de code, waar dat nodig is. De melding daarover in de Supabase-adviezen is dus verwacht.
 
 **Meelopen:** `quiz.state` heeft één rij met de huidige stap (`idx`), de substap (`sub`, voor hints en de klok) en een teller (`rev`). Telefoons en de presentatie vragen elke seconde de stand op. Is `rev` gelijk gebleven, dan krijgen ze een kort antwoord. Verhoog `rev` dus altijd als je `quiz.state` met de hand aanpast.
 
 **Volgorde:** `quiz.steps` heeft 67 stappen: aanmelden, per ronde een titel, de vragen, "Tijd is om", de antwoorden en een tussenstand, en daarna de gelijkspelvraag (`qid` 99) en de einduitslag. De gelijkspelvraag wordt overgeslagen als er één winnaar is.
+
+**Onthulling:** bij elke tussenstand en de einduitslag klikt de quizmaster plek 3, 2 en 1 los open. Het aantal substappen komt uit `quiz.subs()` en hangt af van het aantal plekken in de top 3 (gedeelde plekken gaan samen open). `quiz.reveal_json()` stuurt teams op een geheime plek niet mee naar telefoons en presentatie, alleen het aantal in `geheim`. De quizmaster ziet alles al.
+
+**Geluid:** alleen de presentatie maakt geluid. De browser vraagt daarvoor eerst één klik of toets op die pagina. Toets M zet het geluid aan of uit. Het tempo is gelijk aan de dansjes (120 tellen per minuut).
 
 **Vraagtypen** (`quiz.questions.type`):
 
@@ -75,7 +87,7 @@ npm run server    # app op http://localhost:4173, quizmastercode "test"
 npm run e2e       # speelt de hele quiz met twee telefoons, met de server aan
 ```
 
-Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run scherm` bekijkt de presentatie met twaalf teams. `npm run load` meet de snelheid met twaalf teams.
+Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run dans` test het kiezen van teamleden en de poppetjes. `npm run stand` test de onthulling en het geluid. `npm run scherm` bekijkt de presentatie met twaalf teams. `npm run load` meet de snelheid met twaalf teams.
 
 ## Iets aanpassen
 
@@ -86,7 +98,9 @@ Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pa
 2. Draai `npm run logic` en werk zo nodig de antwoorden in `test/logic.mjs` bij. Het totaal hoort 47 punten te zijn, dat controleert `seed.py`.
 3. Een push verandert **de live database niet**. Werk daar de rij in `quiz.questions` bij (`pub` en `ans`), alleen als er geen quiz loopt.
 
-**De database:** voeg een nieuwe migratie toe (`005_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+**Een deelnemer of foto:** knip het hoofd uit met `python3 hoofden.py naam=foto.jpg` en voeg in een nieuwe migratie een rij toe aan `quiz.people` (of zet `photo` op `true`). Zonder foto krijgt iemand een hoofd met initialen. De quizmaster kan ook in de app mensen toevoegen.
+
+**De database:** voeg een nieuwe migratie toe (`007_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
 
 **De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
 
