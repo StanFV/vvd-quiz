@@ -59,7 +59,7 @@ function shell(th, body, conf = 6, kop = true) {
   app.innerHTML = `${kop && S ? `<div class="kop"><span>${esc(S.team)}</span><span>${S.step.qid && S.step.qid < 99 ? `Vraag ${S.step.qid} van 23` : ''}</span></div>` : ''}<main>${body}</main><div class="voet">${confetti(th, conf, (S?.idx || 0) + 3)}${logo(th)}</div>`;
 }
 function joinScreen(msg = '') {
-  shell('b', `<h1>De grote VVD-quiz van 2026.</h1><form id="join" class="velden"><label><span>Hoe heet jullie team?</span><input name="n" maxlength="24" autocomplete="off" required placeholder="Teamnaam" enterkeyhint="go"></label><p class="fout" role="alert">${esc(msg)}</p><button class="knop">Doe mee</button></form><p>Eén telefoon per team is genoeg.</p>`, 8, false);
+  shell('b', `<h1>De grote <span style="white-space:nowrap">VVD-quiz</span> van 2026.</h1><form id="join" class="velden"><label><span>Hoe heet jullie team?</span><input name="n" maxlength="24" autocomplete="off" required placeholder="Teamnaam" enterkeyhint="go"></label><p class="fout" role="alert">${esc(msg)}</p><button class="knop">Doe mee</button></form><p>Eén telefoon per team is genoeg.</p>`, 8, false);
   $('#join').onsubmit = async e => {
     e.preventDefault(); const b = $('button', e.target), f = $('.fout'); b.disabled = true; f.textContent = '';
     try { const r = await rpc('quiz_join', { p_name: e.target.n.value }); if (r.error) f.textContent = r.error; else { token = r.token; store.set('quiz-token', token); rev = 0; await poll(); } }
