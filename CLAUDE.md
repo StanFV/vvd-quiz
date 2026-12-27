@@ -44,6 +44,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/010_groet_naar_iedereen.sql` | Een emoji zonder `p_team` gaat naar het grote scherm en alle andere teams |
 | `supabase/migrations/011_opdrachten.sql` | Vier opdrachten voor de tussenstand van ronde 2 t/m 5. Verschuift `quiz.steps`, dus alleen uitvoeren als er geen quiz loopt. Vervangt `quiz_answer`, `quiz_player`, `quiz_master` en `quiz_screen` |
 | `supabase/migrations/012_vvd_iconen.sql` | Ronde 5 met tien vragen en fragmenten. Verschuift `quiz.steps`, dus alleen uitvoeren na 011 en als er geen quiz loopt. Vervangt `quiz.round_json` en `quiz_master` |
+| `supabase/migrations/013_achter_de_schermen.sql` | Ronde 8 met grappen van de campagne, na Het jaar 2026. Verschuift `quiz.steps`, dus alleen uitvoeren na 012 en als er geen quiz loopt |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
 | `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML |
 | `test/` | Lokale server en tests |
@@ -65,13 +66,15 @@ Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren
 
 **Meelopen:** `quiz.state` heeft één rij met de huidige stap (`idx`), de substap (`sub`, voor hints en de klok) en een teller (`rev`). Telefoons en de presentatie vragen elke seconde de stand op. Is `rev` gelijk gebleven, dan krijgen ze een kort antwoord. Verhoog `rev` dus altijd als je `quiz.state` met de hand aanpast.
 
-**Volgorde:** `quiz.steps` heeft 98 stappen: aanmelden, per ronde een titel, de vragen, "Tijd is om", de antwoorden en een tussenstand, en daarna de gelijkspelvraag (`qid` 99) en de einduitslag. De gelijkspelvraag wordt overgeslagen als er één winnaar is.
+**Volgorde:** `quiz.steps` heeft 105 stappen: aanmelden, per ronde een titel, de vragen, "Tijd is om", de antwoorden en een tussenstand, en daarna de gelijkspelvraag (`qid` 99) en de einduitslag. De gelijkspelvraag wordt overgeslagen als er één winnaar is.
 
 **Opdrachten:** `qid` 101 t/m 104, met een uitroepteken in de pijl in plaats van een nummer. Bij type `opdracht` (Het schandaal, De hoofdelijke stemming, Hard van horen) geeft de quizmaster zelf de punten. De substappen hangen af van het aantal teams (`quiz.subs()`), en `quiz.beurt()` zegt wie er aan de beurt is. De geheime tekst staat in `ans.items` en gaat wel naar het grote scherm, maar nooit naar een telefoon. Bij type `raden` (Ken je teamgenoot) vult eerst één teamgenoot in (`zelf`), daarna gokt het team (`gok`) en de app telt de punten.
 
 **Vraagnummers:** de speler ziet `nr` en `van` uit `quiz.steps.pub`, niet `qid`. De ronde VVD-iconen heeft `qid` 24 t/m 33 en staat voor Muziek.
 
 **Fragmenten:** staat er een `v` in `ans.show` (het id van een YouTube-video), dan staat de video op het grote scherm naast het antwoord. Een extra klik van de quizmaster start hem. Het id gaat pas bij het antwoord mee, want de titel van een video kan het antwoord verraden. De quizmaster heeft een link als reserve.
+
+**Grote foto:** staat er een `foto` in `pub` of in `ans.show`, dan staat die groot rechts naast de vraag of het antwoord. Geef een foto die het antwoord verraadt een naam die niet te raden is, want `public/img` is openbaar.
 
 **Onthulling:** bij elke tussenstand en de einduitslag klikt de quizmaster plek 3, 2 en 1 los open. Het aantal substappen komt uit `quiz.subs()` en hangt af van het aantal plekken in de top 3 (gedeelde plekken gaan samen open). `quiz.reveal_json()` stuurt teams op een geheime plek niet mee naar telefoons en presentatie, alleen het aantal in `geheim`. De quizmaster ziet alles al.
 
@@ -120,7 +123,7 @@ Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pa
 
 **Een deelnemer of foto:** knip het hoofd uit met `python3 hoofden.py naam=foto.jpg` en voeg in een nieuwe migratie een rij toe aan `quiz.people` (of zet `photo` op `true`). Zonder foto krijgt iemand een hoofd met initialen. De quizmaster kan ook in de app mensen toevoegen.
 
-**De database:** voeg een nieuwe migratie toe (`013_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+**De database:** voeg een nieuwe migratie toe (`014_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
 
 **De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
 

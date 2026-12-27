@@ -56,4 +56,4 @@ export function standHtml(list, me, final, dicht = []) {
 }
 // Beeld bij de vraag (zonder invulvelden)
 export const citaat = q => q.citaat ? `<blockquote class="citaat"><p>“${esc(q.citaat)}”</p><cite>${esc(q.wie)}</cite></blockquote>` : '';
-export const beeld = q => citaat(q) + (q.emoji ? `<p class="emoji pop">${q.emoji}</p>` : '') + (q.big ? `<p class="big pop">${esc(q.big)}</p>` : '') + (q.img ? `<img class="beeld pop" src="/img/${q.img}.jpg" alt="Uitsnede van een overhemd met bloemetjes">` : '') + (q.note ? `<p class="note">${esc(q.note)}</p>` : '');
+export const beeld = q => citaat(q) + (q.foto ? `<img class="beeld pop" src="/img/${q.foto}.jpg" alt="">` : '') + (q.emoji ? `<p class="emoji pop">${q.emoji}</p>` : '') + (q.big ? `<p class="big pop">${esc(q.big)}</p>` : '') + (q.img ? `<img class="beeld pop" src="/img/${q.img}.jpg" alt="Uitsnede van een overhemd met bloemetjes">` : '') + (q.note ? `<p class="note">${esc(q.note)}</p>` : '');

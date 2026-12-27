@@ -6,7 +6,9 @@ for(const t of ['questions','answers','state'])await assert.rejects(db.query(`se
 assert.equal((await rpc('quiz_master','fout','next','{}')).error,'code');
 const A=(await join('Oranje')).token,B=(await join('Blauw')).token;assert((await join(' oranje ')).error);assert((await join('x')).error);
 assert.equal((await ans(A,1,['1948'])).error,'gesloten');
-const good={1:['1948'],2:['moos'],3:['Erika Terpstra'],4:['Vincent Karremans','ruben brekelman'],5:['64,1%'],6:['7','4','10','4','2','2','1','3'],7:['ane','Dedemsvaard','slagharen','Slagharen','Assen'],8:['300'],9:['Hanibal Guichelaar'],10:['Ane','Balkbrug','Slagharen','Lutten'],11:['Tjeerd','Berrie Lamers','Erik Back'],12:['Bert Gelling'],13:['gemeente huis','de kalkovens','brug balkbrug'],14:['tegen hondenpoep','niet blowen','winkels zondag open'],15:['Zonder poespas'],16:['Waar','Niet waar','Waar','Niet waar'],17:['Bulgarije'],18:['Moet dat nou'],19:['Joleen'],20:['Jens van t Wout'],21:['Maroko'],22:['gouden helm'],23:['koelte kaart'],24:['Verdonk'],25:['ego'],26:['PSV'],27:['doe zélf eens normaal'],28:['wilders'],29:['Den Uijl'],30:['bij Putin'],31:['Koffie'],32:['Indonesisch'],33:['Een appel']};
+// De laatste gewone vraag voor de gelijkspelvraag
+const LAATSTE=35;
+const good={1:['1948'],2:['moos'],3:['Erika Terpstra'],4:['Vincent Karremans','ruben brekelman'],5:['64,1%'],6:['7','4','10','4','2','2','1','3'],7:['ane','Dedemsvaard','slagharen','Slagharen','Assen'],8:['300'],9:['Hanibal Guichelaar'],10:['Ane','Balkbrug','Slagharen','Lutten'],11:['Tjeerd','Berrie Lamers','Erik Back'],12:['Bert Gelling'],13:['gemeente huis','de kalkovens','brug balkbrug'],14:['tegen hondenpoep','niet blowen','winkels zondag open'],15:['Zonder poespas'],16:['Waar','Niet waar','Waar','Niet waar'],17:['Bulgarije'],18:['Moet dat nou'],19:['Joleen'],20:['Jens van t Wout'],21:['Maroko'],22:['gouden helm'],23:['koelte kaart'],24:['Verdonk'],25:['ego'],26:['PSV'],27:['doe zélf eens normaal'],28:['wilders'],29:['Den Uijl'],30:['bij Putin'],31:['Koffie'],32:['Indonesisch'],33:['Een appel'],34:['het electriciteitsnet'],35:['Ja, echt']};
 const bad={3:['Neelie Kroes'],7:['Ane'],8:['400'],10:['Lutten','Ane','Ane','Ane'],16:['Niet waar','Niet waar',null,null],2:['koos'],20:["van 't Wout"]};
 let s=await m(),n=0,seen=0;const pts={};
 while(s.step.kind!=='final'&&n++<200){
@@ -23,11 +25,11 @@ while(s.step.kind!=='final'&&n++<200){
 assert.deepEqual(pts[3],[2,1]);console.log(pts,seen,JSON.stringify(s.standings));
 const tot=Object.values(pts).reduce((a,b)=>a+b[0],0);console.log('A',tot);assert.equal(s.standings[0].points,tot);
 // terug over gelijkspel heen, dubbele tik, handmatig punt
-let b=await m('prev',{idx:s.idx,sub:s.sub});assert.equal(b.step.qid,23);
+let b=await m('prev',{idx:s.idx,sub:s.sub});assert.equal(b.step.qid,LAATSTE);
 let c=await m('next',{idx:s.idx,sub:s.sub});assert.equal(c.idx,b.idx);
-const tid=b.teams[1].id;c=await m('points',{team:tid,qid:23,points:9});assert.equal(c.teams[1].points,1);assert(c.teams[1].manual);
+const tid=b.teams[1].id;c=await m('points',{team:tid,qid:LAATSTE,points:9});assert.equal(c.teams[1].points,1);assert(c.teams[1].manual);
 // gelijkspel
-await m('goto',{idx:0});const all=(await m('state',{full:true})).steps;const last=all.findLast(x=>x.kind==='a'&&x.qid===23).idx;
+await m('goto',{idx:0});const all=(await m('state',{full:true})).steps;const last=all.findLast(x=>x.kind==='a'&&x.qid===LAATSTE).idx;
 await m('goto',{idx:last});const st=(await m()).standings;
 for(const x of all.filter(x=>x.kind==='a'&&x.qid<99))for(const t of st)await m('points',{team:t.id,qid:x.qid,points:1});
 c=await next();assert.equal(c.step.qid,99);await ans(A,99,['3000']);await ans(B,99,['3.100']);await next();c=await next();console.log(c.step.kind,JSON.stringify(c.standings));assert.equal(c.standings[0].name,'Blauw');

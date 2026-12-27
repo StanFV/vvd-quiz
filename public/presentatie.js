@@ -105,6 +105,11 @@ function vraag(s) {
   if (q.big) return `<p class="reuze pop">${esc(q.big)}</p>`;
   return `<p class="emo pop ${[...q.emoji || ''].length > 2 ? 'drie' : ''}">${q.emoji || ''}</p>`;
 }
+// Grote foto rechts, met links de vraag of het antwoord
+function metfoto(s) {
+  const x = s.kind === 'a' ? s.ans[0] : null;
+  return `<div class="metfoto"><div class="kop2">${pijl(s.theme, nummer(s))}<h2>${esc(s.q.title)}</h2></div><div class="tekst">${x ? `<strong class="antw2 pop s">${esc(x.t)}</strong>${x.n ? `<p class="sub2">${esc(x.n)}</p>` : ''}` : (s.q.options || []).map((o, i) => kaart(esc(o), '', i)).join('')}</div><div class="plaat"><img class="pop" src="/img/${x?.foto || s.q.foto}.jpg" alt=""></div></div>`;
+}
 const rij = l => l.length > 3 ? `${l.length} teams` : l.length > 1 ? `${l.slice(0, -1).join(', ')} en ${l.at(-1)}` : l[0];
 const kaal = t => t.replace(/[“”]/g, '');
 function antwoord(s) {
@@ -156,6 +161,7 @@ function teken() {
   else if (s.kind === 'wait') h = `<div class="mid"><h1>Tijd is om.</h1><p class="sub2">We bekijken de antwoorden van ronde ${s.n}.</p></div>${onder('', 14)}`;
   else if (s.kind === 'stand') h = `<h2 class="kort">${esc(s.title)}</h2>${podium()}${onder(gewonnen())}`;
   else if (s.kind === 'final') h = `<h2 class="kort">${S.geheim ? 'De einduitslag.' : esc(s.title)}</h2>${podium()}${onder('<p class="teller">' + (S.geheim ? 'Wie wint de VVD-quiz van 2026?' : 'Bedankt voor een mooi jaar. Proost!') + '</p>', S.geheim ? 7 : 14)}`;
+  else if (s.q?.foto) h = metfoto(s) + onder(s.kind === 'q' ? `<p class="pt">${PT(s.q)}</p><p class="teller" id="teller"></p>` : '', 5);
   else {
     const kop = `<div class="kop2">${pijl(th, nummer(s))}<h2>${esc(s.q.title)}</h2></div>`;
     h = s.kind === 'q' ? `${kop}<div class="mid">${vraag(s)}</div>${onder(`<p class="pt">${PT(s.q)}</p>${isOpdracht(s) ? `<p class="teller">${esc(voet(s))}</p>` : ''}<p class="teller" id="teller"></p>`, 7)}` : `${kop}<div class="mid">${antwoord(s)}</div>${onder()}`;

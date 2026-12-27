@@ -115,3 +115,6 @@ body.w #vol,body.w #geluid{background:var(--blauw);color:#fff}
 .w #doek .citaat{background:var(--blauw);color:#fff}
 .metfilm{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 870px;gap:60px;align-items:center;margin-bottom:30px}.metfilm iframe{width:100%;aspect-ratio:16/9;border:0;background:#000;box-shadow:14px 14px 0 var(--sch)}
 .metfilm .antw2.s{font-size:92px}.metfilm .sub2{font-size:46px;margin-top:28px}
+/* grote foto naast vraag of antwoord. Breed bij een liggende foto, smal bij een staande */
+.metfoto{flex:1;min-height:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;gap:30px 70px}.metfoto .plaat{grid-area:1/2/3/3;align-self:center;padding:40px 14px 0 0}.metfoto .plaat img{display:block;max-width:900px;max-height:700px;box-shadow:14px 14px 0 var(--sch)}
+#doek .metfoto .kop2{min-height:0}#doek .metfoto h2{font-size:64px;text-wrap:balance}.metfoto .tekst{display:flex;flex-direction:column;justify-content:center;gap:28px}.metfoto .tekst .kaart{font-size:50px}.metfoto .antw2.s{font-size:92px}.metfoto .sub2{font-size:50px}

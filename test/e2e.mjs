@@ -17,7 +17,7 @@ for(let n=1;n<200;n++){
  const type=await A.evaluate(()=>{const q=s=>document.querySelector(s);if(q('#lijst'))return'list';if(q('#raad'))return'hint';if(q('.drie'))return'raden';if(q('.duo'))return'tf';if(q('select[data-i]'))return'match';if(q('[data-d]'))return'num';if(q('.keuze'))return'choice';if(q('.velden input'))return'text';return''});
  const k=String(n).padStart(2,'0');
  if(type==='text')for(const e of await A.$$('.velden input[data-i]'))await e.type('1948',{delay:5});
- if(type==='choice')await A.click('.keuze >> nth=2');
+ if(type==='choice')await A.click('.keuze >> nth=1');
  if(type==='tf')for(let j=0;j<4;j++)await A.click(`.keuze[data-i="${j}"] >> nth=0`);
  if(type==='raden')for(let j=1;j<5;j++)await A.click(`.keuze[data-i="${j}"] >> nth=${j%3}`);
  if(type==='match')for(let j=0;j<4;j++)await A.selectOption(`select[data-i="${j}"]`,'Ane');
