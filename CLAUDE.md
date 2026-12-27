@@ -33,7 +33,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/002_vragen.sql` | Vragen, antwoorden en volgorde. **Gegenereerd** door `test/seed.py` |
 | `supabase/migrations/003_presentatie.sql` | Functie voor de presentatie |
 | `supabase/migrations/004_raden_per_hint.sql` | Vervangt `quiz_answer` en `quiz_screen` |
-| `supabase/migrations/004_deelnemers.sql` | Deelnemers en teamindeling |
+| `supabase/migrations/005_deelnemers.sql` | Deelnemers en teamindeling |
 | `public/poppetje.js` | Dansende poppetjes met foto als hoofd |
 | `public/img/hoofd/` | Uitgeknipte hoofden, gemaakt met `test/hoofden.py` |
 | `supabase/migrations/006_onthulling.sql` | Stand plek voor plek onthullen en overzicht per ronde. Vervangt `quiz_player`, `quiz_master` en `quiz_screen` |

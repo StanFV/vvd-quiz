@@ -1,6 +1,6 @@
 import {PGlite} from '@electric-sql/pglite';import {fuzzystrmatch} from '@electric-sql/pglite/contrib/fuzzystrmatch';import fs from 'fs';import crypto from 'crypto';
 export async function make(code='test'){const db=new PGlite({extensions:{fuzzystrmatch}});
 await db.exec('create schema extensions;create role anon;create role authenticated;grant usage on schema public to anon;');
-for(const f of ['001_schema','002_vragen','003_presentatie','004_raden_per_hint','004_deelnemers','006_onthulling'])await db.exec(fs.readFileSync(`../supabase/migrations/${f}.sql`,'utf8'));
+for(const f of ['001_schema','002_vragen','003_presentatie','004_raden_per_hint','005_deelnemers','006_onthulling'])await db.exec(fs.readFileSync(`../supabase/migrations/${f}.sql`,'utf8'));
 await db.query('insert into quiz.state(code_hash) values ($1)',[crypto.createHash('sha256').update(code).digest('hex')]);
 await db.exec('set role anon');return db}

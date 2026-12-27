@@ -7,9 +7,11 @@ await M.goto(U+'/quizmaster');await M.fill('input','fout');await M.click('.knop'
 let i=0;const shot=async(n)=>{await A.waitForTimeout(500);await Promise.all([M.screenshot({path:`s/m${n}.png`}),P.screenshot({path:`s/p${n}.png`}),A.screenshot({path:`s/a${n}.png`,fullPage:true})])};
 await A.goto(U);await A.screenshot({path:'s/join.png'});for(const [p,n] of [[A,'Team Oranje'],[B,'De Kalkovens']]){if(p===B)await p.goto(U);await p.fill('input',n);await p.click('.knop');await p.waitForSelector('text=Jullie doen mee')}
 await M.waitForTimeout(1500);await shot('00');
+// Zonder klok en opslagmelding, want die veranderen ook als het scherm hetzelfde blijft
+const beeld=()=>{const c=document.querySelector('main').cloneNode(true);c.querySelectorAll('#klok,#balk,#status').forEach(e=>e.remove());return c.innerHTML};
 let label='',lat=[];
 for(let n=1;n<90;n++){
- const before=await A.evaluate(()=>document.querySelector('main').innerHTML);const t0=Date.now();await M.click('.vooruit');await A.waitForFunction(x=>document.querySelector('main').innerHTML!==x,before,{timeout:8000});lat.push(Date.now()-t0);await M.waitForTimeout(350);
+ const before=await A.evaluate(beeld);const t0=Date.now();await M.click('.vooruit');await A.waitForFunction(`(${beeld})()!==${JSON.stringify(before)}`,null,{timeout:8000});lat.push(Date.now()-t0);await M.waitForTimeout(350);
  const type=await A.evaluate(()=>{const q=s=>document.querySelector(s);if(q('#lijst'))return'list';if(q('#raad'))return'hint';if(q('.duo'))return'tf';if(q('select[data-i]'))return'match';if(q('[data-d]'))return'num';if(q('.keuze'))return'choice';if(q('.velden input'))return'text';return''});
  const k=String(n).padStart(2,'0');
  if(type==='text')for(const e of await A.$$('.velden input[data-i]'))await e.type('1948',{delay:5});
