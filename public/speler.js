@@ -91,10 +91,13 @@ function ledenScherm() {
 }
 
 /* ---------- schermen ---------- */
+let vorig = null;
 function shell(th, body, conf = 6, kop = true) {
+  // Alleen een nieuw scherm komt in beweging op, niet elke kleine wijziging
+  const nu = kop && S ? `${S.idx}.${S.sub}` : 'aanmelden', nieuw = nu !== vorig; vorig = nu;
   document.body.className = th;
   $('meta[name=theme-color]').content = { o: '#ff6400', b: '#0a2cca', w: '#ffffff' }[th];
-  app.innerHTML = `${kop && S ? `<div class="kop"><span>${esc(S.team)}</span><span>${S.step.qid && S.step.qid < 99 ? `${S.step.qid} van 23` : ''}</span></div>` : ''}<main>${body}</main><div class="voet">${confetti(th, conf, (S?.idx || 0) + 3)}${logo(th)}</div>`;
+  app.innerHTML = `${kop && S ? `<div class="kop"><span>${esc(S.team)}</span><span>${S.step.qid && S.step.qid < 99 ? `${S.step.qid} van 23` : ''}</span></div>` : ''}<main class="${nieuw ? 'in' : ''}">${body}</main><div class="voet">${confetti(th, conf, (S?.idx || 0) + 3)}${logo(th)}</div>`;
 }
 function joinScreen(msg = '') {
   shell('b', `<h1>De grote <span style="white-space:nowrap">VVD-quiz</span> van 2026.</h1><form id="join" class="velden"><label><span>Hoe heet jullie team?</span><input name="n" maxlength="24" autocomplete="off" required placeholder="Teamnaam" enterkeyhint="go"></label><fieldset id="leden" class="leden" hidden></fieldset><p class="fout" role="alert">${esc(msg)}</p><button class="knop">Doe mee</button></form><p>Eén telefoon per team is genoeg.</p>`, 8, false);

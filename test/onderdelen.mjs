@@ -1,0 +1,33 @@
+// Test de keuzelijsten en vensters in VVD-stijl (s/ond-*.png). Server moet aan staan.
+import {chromium} from 'playwright';import fs from 'fs';import assert from 'assert';fs.mkdirSync('s',{recursive:true});
+const U=process.env.U||'http://localhost:4173',rpc=async(f,b)=>(await fetch(`${U}/rest/v1/rpc/${f}`,{method:'POST',body:JSON.stringify(b)})).json(),m=(a,g={})=>rpc('quiz_master',{p_code:'test',p_action:a,p_arg:g});
+const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--no-sandbox']}),fouten=[];
+const mk=async(w,h,t)=>{const p=await(await b.newContext({viewport:{width:w,height:h},hasTouch:!!t,isMobile:!!t})).newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>fouten.push(e.message));p.on('console',x=>x.type()==='error'&&fouten.push(x.text()));return p};
+const [Q,A,S]=[await mk(1440,860),await mk(390,780,true),await mk(1280,720)],foto=async(p,n)=>{await p.waitForTimeout(450);await p.screenshot({path:`s/ond-${n}.png`})};
+const lijst=p=>p.waitForSelector('.keuslijst:not(.weg)'),dicht=p=>p.waitForSelector('.keuslijst',{state:'detached'}),venster=(p,o)=>p.waitForFunction(o=>document.querySelector('#dlg').open===o,o);
+await m('reset');const T=[];for(const n of ['De Kalkovens','Oranje Boven','De Lijstduwers'])T.push((await rpc('quiz_join',{p_name:n})).token);
+await Q.goto(U+'/quizmaster');await Q.fill('input','test');await Q.click('.knop');await Q.waitForSelector('.bar .keus');
+// Teams samenstellen: kiezen met de muis, venster blijft open, waarde komt in de database
+await Q.click('[data-indeling]');await venster(Q,true);await foto(Q,'venster');
+await Q.click('[data-wie=berrie] + .keus');await lijst(Q);await foto(Q,'venster-lijst');await Q.click('.keuslijst >> text=Oranje Boven');
+await Q.waitForFunction(()=>document.querySelector('[data-wie=berrie] + .keus').textContent.includes('Oranje Boven'));assert.equal((await rpc('quiz_people',{})).find(p=>p.id==='berrie').tname,'Oranje Boven');
+// Laagste rij: lijst klapt omhoog of past. Escape sluit eerst alleen de lijst
+await Q.locator('[data-wie] + .keus').last().click();await lijst(Q);await foto(Q,'venster-onder');const r=await Q.locator('.keuslijst').boundingBox();assert(r.y>=0&&r.y+r.height<=860);
+await Q.keyboard.press('Escape');await dicht(Q);await venster(Q,true);
+await Q.click('.sluit');await venster(Q,false);
+// Kruisje en klik ernaast bij een vraagvenster
+await Q.click('[data-reset]');await venster(Q,true);await foto(Q,'vraag');await Q.click('.sluit');await venster(Q,false);assert.equal((await m('state')).teams.length,3);
+await Q.waitForTimeout(350);await Q.click('[data-link]');await venster(Q,true);await Q.mouse.click(15,400);await venster(Q,false);
+// Ga naar: met toetsen, pijl naar rechts klikt niet door zolang de lijst open is
+await Q.waitForTimeout(350);await Q.click('.bar .keus');await lijst(Q);await foto(Q,'ganaar');await Q.keyboard.press('ArrowRight');await Q.keyboard.press('ArrowDown');await Q.keyboard.press('Enter');await dicht(Q);
+await Q.waitForFunction(()=>document.querySelector('.bar .keus').textContent.includes('Ronde 1'));assert.equal((await m('state')).idx,1);
+// Loopt mee als de quizmaster doorklikt, en annuleren zet de lijst terug
+await Q.click('.vooruit');await Q.waitForFunction(()=>document.querySelector('.bar .keus').textContent.includes('Vraag 1'));
+await Q.click('.bar .keus');await lijst(Q);await Q.click('.keuslijst >> text=Einduitslag');await venster(Q,true);assert.match(await Q.textContent('.bar .keus'),/Vraag 1/);await Q.click('.sluit');await venster(Q,false);assert.equal((await m('state')).idx,2);
+// Telefoon: vraag 10
+const st=(await m('state',{full:true})).steps;await m('goto',{idx:st.find(x=>x.kind==='q'&&x.qid===10).idx});await A.goto(`${U}/#t=${T[0]}`);await A.waitForSelector('.keus');
+await A.locator('.keus').nth(1).tap();await lijst(A);await foto(A,'telefoon-lijst');await A.locator('.keuslijst [data-i]').nth(2).tap();await A.waitForSelector('text=✓ Opgeslagen');
+const v=await A.locator('select').nth(1).evaluate(e=>e.value);assert(v);assert.equal((await m('state')).teams[0].value[1],v);await foto(A,'telefoon');assert.equal(await A.evaluate(()=>document.documentElement.scrollWidth),390);
+// Beamer: kruisje bij volledig scherm
+await S.goto(U+'/presentatie');await S.click('#vol');await S.waitForFunction(()=>document.fullscreenElement);await S.mouse.move(300,300);await S.waitForFunction(()=>document.querySelector('#vol').textContent.includes('Sluit'));await foto(S,'beamer');await S.click('#vol');await S.waitForFunction(()=>!document.fullscreenElement);
+console.log('fouten',fouten);assert(!fouten.length);await m('reset');await b.close();
