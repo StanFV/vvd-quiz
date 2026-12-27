@@ -7,8 +7,8 @@ await assert.rejects(db.query('select * from quiz.people'));await assert.rejects
 const A=await rpc('quiz_join',{p_name:'Oranje',p_people:['erik','gea']}),B=await rpc('quiz_join',{p_name:'Blauw'});assert(A.token&&B.token);
 assert.equal(await team('erik'),'Oranje');assert(!JSON.stringify(await rpc('quiz_people')).includes(A.token));
 // Al bezet: foutmelding, en er blijft geen half team achter
-assert.match((await rpc('quiz_join',{p_name:'Wit',p_people:['stan','erik']})).error,/Erik/);assert.equal(await team('stan'),null);
-assert((await rpc('quiz_join',{p_name:'Wit',p_people:['stan']})).token);
+assert.match((await rpc('quiz_join',{p_name:'Wit',p_people:['rien','erik']})).error,/Erik/);assert.equal(await team('rien'),null);
+assert((await rpc('quiz_join',{p_name:'Wit',p_people:['rien']})).token);
 assert((await rpc('quiz_members',{p_token:A.token,p_people:['gea','bert']})).ok);assert.equal(await team('erik'),null);assert.equal(await team('bert'),'Oranje');
 assert.match((await rpc('quiz_members',{p_token:B.token,p_people:['bert']})).error,/Bert/);
 // Quizmaster
@@ -17,7 +17,7 @@ const st=await rpc('quiz_master',{p_code:'test'}),blauw=st.teams.find(t=>t.name=
 await b('assign',{person:'bert',team:blauw});assert.equal(await team('bert'),'Blauw');await b('assign',{person:'bert',team:''});assert.equal(await team('bert'),null);
 assert((await b('team',{name:'Groen'})).people);assert((await b('team',{name:'groen'})).error);
 let g=(await b('guest',{name:'Partner Een'})).people.at(-1);assert(g.id.startsWith('gast-'));assert((await b('guest',{name:'partner een'})).error);
-await b('unguest',{person:'erik'});await b('unguest',{person:g.id});assert.equal((await rpc('quiz_people')).length,13);
+await b('unguest',{person:'erik'});await b('unguest',{person:g.id});assert.equal((await rpc('quiz_people')).length,11);
 // Na de start kan een team zichzelf niet meer wijzigen, de quizmaster nog wel
 await rpc('quiz_master',{p_code:'test',p_action:'next',p_arg:'{"idx":0,"sub":0}'});assert((await rpc('quiz_members',{p_token:A.token,p_people:[]})).error);
 await b('assign',{person:'erik',team:blauw});assert.equal(await team('erik'),'Blauw');
