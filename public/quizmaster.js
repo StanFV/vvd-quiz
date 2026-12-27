@@ -30,7 +30,7 @@ async function deelnemers() {
   try { const r = await rpc('quiz_teams', { p_code: code, p_action: 'state', p_arg: {} }); if (r.people) neem(r); } catch { return; }
   render();
   // Staat het menu open, dan komen nieuwe teams er vanzelf bij, behalve als je net iets kiest of typt
-  if (dlg.open && dlg.dataset.menu && !/INPUT|SELECT/.test(document.activeElement?.tagName) && dlg.dataset.menu !== menuSleutel()) indeling();
+  if (dlg.open && dlg.dataset.menu && !$('.keuslijst') && document.activeElement?.tagName !== 'INPUT' && dlg.dataset.menu !== menuSleutel()) indeling();
 }
 const neem = r => { P = r.people; if ('open' in r) open = r.open; };
 const menuSleutel = () => JSON.stringify([P, M.teams.map(t => [t.id, t.name, t.online])]);
@@ -126,12 +126,12 @@ function indeling(fout = '') {
   const y = dlg.scrollTop, vrij = P.filter(p => !p.team); dlg.className = 'breed'; dlg.dataset.menu = menuSleutel();
   const chip = (p, i, k, wat) => `<li>${poppetje(p, i, false)}${esc(p.name)}${k ? `<button ${k}="${esc(p.id)}" aria-label="${wat} ${esc(p.name)}">✕</button>` : ''}</li>`;
   const optie = (p, t) => `<option value="${esc(p.id)}">${esc(p.name)}${t ? ` (nu ${esc(t)})` : ''}</option>`;
-  dlg.innerHTML = `<div class="zijkop"><h3>${M.teams.length === 1 ? '1 team' : M.teams.length + ' teams'}</h3><button class="klein licht" id="nee">Klaar</button></div><p class="fout" role="alert">${esc(fout)}</p>
+  dlg.innerHTML = `<h3>${M.teams.length === 1 ? '1 team' : M.teams.length + ' teams'}</h3><p class="fout" role="alert">${esc(fout)}</p>
   <ul class="teams">${M.teams.map(t => { const er = P.filter(p => p.team === t.id), ander = P.filter(p => p.team && p.team !== t.id); return `<li class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><div class="acties"><button class="klein licht" data-link="${t.id}">Andere telefoon</button><button class="klein licht" data-weg="${t.id}" aria-label="Verwijder ${esc(t.name)}">Verwijder</button></div>
     ${er.length ? `<ul class="leden">${er.map((p, i) => chip(p, i, 'data-los', 'Haal uit het team:')).join('')}</ul>` : ''}${P.length > er.length ? `<select data-bij="${t.id}" aria-label="Voeg iemand toe aan ${esc(t.name)}"><option value="">+ Voeg iemand toe</option>${vrij.map(p => optie(p)).join('')}${ander.length ? `<optgroup label="Zit al in een team">${ander.map(p => optie(p, p.tname)).join('')}</optgroup>` : ''}</select>` : ''}</li>`; }).join('') || '<li class="team">Nog geen teams. Laat ze de QR-code scannen of maak er hieronder zelf een.</li>'}</ul>
-  <h3 class="tussen">Nog geen team</h3>${vrij.length ? `<ul class="leden">${vrij.map((p, i) => chip(p, i, p.id.startsWith('gast-') ? 'data-gast' : '', 'Verwijder')).join('')}</ul>` : '<p>Iedereen zit in een team.</p>'}
+  <h4 class="tussen">Nog geen team</h4>${vrij.length ? `<ul class="leden">${vrij.map((p, i) => chip(p, i, p.id.startsWith('gast-') ? 'data-gast' : '', 'Verwijder')).join('')}</ul>` : '<p>Iedereen zit in een team.</p>'}
   <div class="erbij"><form data-nieuw="team"><input name="n" maxlength="24" required autocomplete="off" placeholder="Nieuw team" aria-label="Naam van het nieuwe team"><button class="klein">Maak</button></form><form data-nieuw="guest"><input name="n" maxlength="40" required autocomplete="off" placeholder="Extra deelnemer" aria-label="Naam van de extra deelnemer"><button class="klein">Voeg toe</button></form></div>
-  <p style="font-size:16px;margin-top:12px">Een team dat je hier maakt, open je op een telefoon met de knop Andere telefoon.</p>`;
+  <p style="font-size:16px;margin-top:12px">Een team dat je hier maakt, open je op een telefoon met de knop Andere telefoon.</p><div class="rij"><button class="klein licht" id="nee">Klaar</button></div>`;
   $('#nee').onclick = () => dlg.close();
   const terug = () => indeling();
   $$('[data-bij]', dlg).forEach(e => e.onchange = () => e.value && zet('assign', { person: e.value, team: e.dataset.bij }));

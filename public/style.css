@@ -172,11 +172,10 @@ dialog.breed{max-width:min(760px,94vw);width:100%;max-height:92dvh;overflow:auto
 .slot{display:inline-flex;align-items:center;gap:9px;font-size:16px;padding:9px 14px;min-height:42px;background:var(--rood);color:#fff}
 .slot.los{background:var(--groen);color:var(--blauw)}.slot svg{width:20px;height:20px;overflow:visible}
 .teams,.leden{list-style:none;padding:0}.teams{margin-top:14px}
-.teams .team{padding:14px 0;gap:10px 12px}.teams .acties{grid-row:auto}.teams .leden,.teams select{grid-column:1/-1}
+.teams .team{padding:14px 0;gap:10px 12px}.teams .acties{grid-row:auto}.teams .leden,.teams .keus{grid-column:1/-1}
 .leden{display:flex;flex-wrap:wrap;gap:8px}.leden li{display:flex;align-items:center;gap:7px;background:var(--licht);padding:3px 12px 3px 6px;font-size:16px;min-height:44px}
 .leden .pop3{width:26px}.leden button{background:none;font-size:17px;width:34px;height:38px;margin-right:-9px}
-.teams select{min-height:44px;font-size:17px;padding:6px 10px;border-color:var(--blauw);max-width:320px}
-.tussen{border-top:3px solid var(--blauw);padding-top:14px;font-size:21px!important}.erbij{margin-top:20px}
+.tussen{border-top:3px solid var(--blauw);padding-top:14px;font-size:21px}.erbij{margin-top:20px}
 .erbij{display:grid;grid-template-columns:1fr 1fr;gap:14px}.erbij form{display:flex;gap:8px}.erbij .klein{white-space:nowrap}.erbij input{min-height:44px;font-size:17px;padding:6px 10px;border-color:var(--blauw);min-width:0}
 dialog .fout{border:2px solid var(--rood);margin-top:12px}
 .antw.wie{overflow-wrap:anywhere}
@@ -209,7 +208,7 @@ select[data-mooi]{position:absolute!important;width:1px!important;min-width:0!im
 @keyframes rolin{from{opacity:0;transform:scaleY(.6)}}
 @keyframes roluit{to{opacity:0;transform:scaleY(.7)}}
 .bar .keus{width:auto;flex:1;max-width:440px;min-height:52px;font-size:17px;border-color:#fff;padding:8px 14px}
-.indeling .keus{min-height:46px;font-size:17px;padding:6px 12px;border-color:var(--blauw)}
+.teams .keus{max-width:320px;min-height:46px;font-size:17px;padding:6px 12px;border-color:var(--blauw)}
 
 /* vensters: kruisje, komen en gaan in beweging */
 .sluit{position:sticky;top:0;float:right;z-index:3;width:46px;height:46px;margin:-12px -12px 6px 14px;display:grid;place-items:center;background:var(--blauw);color:#fff;transition:background .15s}
@@ -239,7 +238,6 @@ input{transition:box-shadow .15s}input:focus{outline:none;box-shadow:5px 5px 0 v
 }
 .stap button:disabled{opacity:.35;cursor:default}
 @media (max-width:900px){.bar .keus{order:-1;flex:1 0 100%;max-width:none;min-height:46px}}
-@media (max-width:640px){.indeling li .keus{grid-column:2/-1}}
 /* titel en kruisje blijven staan als een venster schuift */
 dialog{overflow:auto;max-height:92dvh}
 dialog h3{position:sticky;top:-26px;z-index:2;margin:-26px -26px 6px;padding:26px 84px 10px 26px;background:#fff}

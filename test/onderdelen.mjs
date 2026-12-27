@@ -9,14 +9,14 @@ await m('reset');const T=[];for(const n of ['De Kalkovens','Oranje Boven','De Li
 await Q.goto(U+'/quizmaster');await Q.fill('input','test');await Q.click('.knop');await Q.waitForSelector('.bar .keus');
 // Teams samenstellen: kiezen met de muis, venster blijft open, waarde komt in de database
 await Q.click('[data-indeling]');await venster(Q,true);await foto(Q,'venster');
-await Q.click('[data-wie=berrie] + .keus');await lijst(Q);await foto(Q,'venster-lijst');await Q.click('.keuslijst >> text=Oranje Boven');
-await Q.waitForFunction(()=>document.querySelector('[data-wie=berrie] + .keus').textContent.includes('Oranje Boven'));assert.equal((await rpc('quiz_people',{})).find(p=>p.id==='berrie').tname,'Oranje Boven');
-// Laagste rij: lijst klapt omhoog of past. Escape sluit eerst alleen de lijst
-await Q.locator('[data-wie] + .keus').last().click();await lijst(Q);await foto(Q,'venster-onder');const r=await Q.locator('.keuslijst').boundingBox();assert(r.y>=0&&r.y+r.height<=860);
+await Q.locator('[data-bij] + .keus').nth(1).click();await lijst(Q);await foto(Q,'venster-lijst');await Q.click('.keuslijst >> text=Berrie');
+await Q.waitForSelector('[data-los=berrie]');assert((await rpc('quiz_people',{})).find(p=>p.id==='berrie').tname);
+// Laagste rij: lijst klapt omhoog of past. Blijft open als er intussen een team bijkomt. Escape sluit eerst alleen de lijst
+await Q.locator('[data-bij] + .keus').last().click();await lijst(Q);await rpc('quiz_join',{p_name:'Erbij'});await Q.waitForTimeout(4000);await lijst(Q);await foto(Q,'venster-onder');const r=await Q.locator('.keuslijst').boundingBox();assert(r.y>=0&&r.y+r.height<=860);
 await Q.keyboard.press('Escape');await dicht(Q);await venster(Q,true);
-await Q.click('.sluit');await venster(Q,false);
+await Q.waitForSelector('.teams .naam >> text=Erbij');await Q.click('.sluit');await venster(Q,false);
 // Kruisje en klik ernaast bij een vraagvenster
-await Q.click('[data-reset]');await venster(Q,true);await foto(Q,'vraag');await Q.click('.sluit');await venster(Q,false);assert.equal((await m('state')).teams.length,3);
+await Q.click('[data-reset]');await venster(Q,true);await foto(Q,'vraag');await Q.click('.sluit');await venster(Q,false);assert.equal((await m('state')).teams.length,4);
 await Q.waitForTimeout(350);await Q.click('[data-link]');await venster(Q,true);await Q.mouse.click(15,400);await venster(Q,false);
 // Ga naar: met toetsen, pijl naar rechts klikt niet door zolang de lijst open is
 await Q.waitForTimeout(350);await Q.click('.bar .keus');await lijst(Q);await foto(Q,'ganaar');await Q.keyboard.press('ArrowRight');await Q.keyboard.press('ArrowDown');await Q.keyboard.press('Enter');await dicht(Q);
@@ -27,7 +27,7 @@ await Q.click('.bar .keus');await lijst(Q);await Q.click('.keuslijst >> text=Ein
 // Telefoon: vraag 10
 const st=(await m('state',{full:true})).steps;await m('goto',{idx:st.find(x=>x.kind==='q'&&x.qid===10).idx});await A.goto(`${U}/#t=${T[0]}`);await A.waitForSelector('.keus');
 await A.locator('.keus').nth(1).tap();await lijst(A);await foto(A,'telefoon-lijst');await A.locator('.keuslijst [data-i]').nth(2).tap();await A.waitForSelector('text=✓ Opgeslagen');
-const v=await A.locator('select').nth(1).evaluate(e=>e.value);assert(v);assert.equal((await m('state')).teams[0].value[1],v);await foto(A,'telefoon');assert.equal(await A.evaluate(()=>document.documentElement.scrollWidth),390);
+const v=await A.locator('select').nth(1).evaluate(e=>e.value);assert(v);assert.equal((await m('state')).teams.find(t=>t.token===T[0]).value[1],v);await foto(A,'telefoon');assert.equal(await A.evaluate(()=>document.documentElement.scrollWidth),390);
 // Beamer: kruisje bij volledig scherm
 await S.goto(U+'/presentatie');await S.click('#vol');await S.waitForFunction(()=>document.fullscreenElement);await S.mouse.move(300,300);await S.waitForFunction(()=>document.querySelector('#vol').textContent.includes('Sluit'));await foto(S,'beamer');await S.click('#vol');await S.waitForFunction(()=>!document.fullscreenElement);
 console.log('fouten',fouten);assert(!fouten.length);await m('reset');await b.close();
