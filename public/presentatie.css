@@ -109,3 +109,9 @@ body.w #vol,body.w #geluid{background:var(--blauw);color:#fff}
 #doek .gokken.veel .kaart{padding:12px 20px}.gokken.veel b{font-size:26px}.gokken.veel strong{font-size:32px}.gokken.veel em{font-size:22px}
 .gokken.score strong{font-size:84px}.gokken.score b{font-size:50px}
 .o #doek .balk2 i{background:#fff}.o .laatste{color:#fff}
+
+/* citaat en videofragment */
+#doek .citaat{padding:36px 48px;font-size:72px;line-height:1.08;box-shadow:14px 14px 0 var(--sch);text-wrap:balance}#doek .citaat cite{font-size:42px;margin-top:20px}#doek .citaat:not(:only-child){font-size:50px;padding:26px 40px}#doek .citaat:not(:only-child) cite{font-size:34px;margin-top:12px}#doek .citaat+.raster .kaart{min-height:150px}
+.w #doek .citaat{background:var(--blauw);color:#fff}
+.film{flex:1;min-height:0;display:flex;justify-content:center}.film iframe{height:100%;aspect-ratio:16/9;border:0;background:#000;box-shadow:14px 14px 0 var(--sch)}
+body:has(.film) #groeten{visibility:hidden}

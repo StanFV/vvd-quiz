@@ -127,7 +127,7 @@ function shell(th, body, conf = 6, kop = true) {
   const nu = kop && S ? `${S.idx}.${S.sub}` : 'aanmelden', nieuw = nu !== vorig; vorig = nu;
   document.body.className = th;
   $('meta[name=theme-color]').content = { o: '#ff6400', b: '#0a2cca', w: '#ffffff' }[th];
-  app.innerHTML = `${kop && S ? `<div class="kop"><span>${esc(S.team)}</span><span>${S.step.qid && S.step.qid < 99 ? `${S.step.qid} van 23` : ''}</span></div>` : ''}<main class="${nieuw ? 'in' : ''}">${body}</main><div class="voet">${confetti(th, conf, (S?.idx || 0) + 3)}${logo(th)}</div>${kop && S ? '<button class="stuur" hidden></button>' : ''}`;
+  app.innerHTML = `${kop && S ? `<div class="kop"><span>${esc(S.team)}</span><span>${S.step.qid && S.step.qid < 99 ? `${S.step.nr ?? S.step.qid} van ${S.step.van ?? 23}` : ''}</span></div>` : ''}<main class="${nieuw ? 'in' : ''}">${body}</main><div class="voet">${confetti(th, conf, (S?.idx || 0) + 3)}${logo(th)}</div>${kop && S ? '<button class="stuur" hidden></button>' : ''}`;
   knop();
 }
 // Wie won de ronde? Pas bekend als de stand helemaal is onthuld
@@ -158,7 +158,7 @@ function ronde() {
   const uit = q => q.type === 'opdracht' ? [q.points ? 'ok' : 'nee', q.points ? 'Goed gedaan' : 'Geen punten'] : q.leeg && !q.points ? ['nee', 'Niet ingevuld'] : q.type === 'list' ? [q.points ? 'ok' : 'deels', `${q.cnt} ${q.cnt === 1 ? 'kern' : 'kernen'} goed`]
     : q.type === 'closest' ? [q.points ? 'ok' : 'nee', q.points ? 'Het dichtstbij' : 'Niet het dichtstbij'] : !q.points ? ['nee', 'Fout'] : q.points < q.max && q.type !== 'hint' ? ['deels', `${q.points} van ${q.max} goed`] : ['ok', 'Goed'];
   const p = l.reduce((a, q) => a + q.points, 0), m = l.reduce((a, q) => a + q.max, 0);
-  return `<h3 class="rondekop">Jullie ronde: ${p} van ${m} punten</h3><ol class="ronde1">${l.map(q => { const [c, t] = uit(q); return `<li class="${c}"><i aria-hidden="true">${{ ok: '✓', nee: '✗', deels: '~' }[c]}</i><span>${q.title ? esc(q.title.replace(/\.$/, '')) : 'Vraag ' + q.qid}<small>${t}</small></span><b>${q.points ? '+' + q.points : '0'}</b></li>`; }).join('')}</ol>`;
+  return `<h3 class="rondekop">Jullie ronde: ${p} van ${m} punten</h3><ol class="ronde1">${l.map(q => { const [c, t] = uit(q); return `<li class="${c}"><i aria-hidden="true">${{ ok: '✓', nee: '✗', deels: '~' }[c]}</i><span>${q.title ? esc(q.title.replace(/\.$/, '')) : 'Vraag ' + (q.nr ?? q.qid)}<small>${t}</small></span><b>${q.points ? '+' + q.points : '0'}</b></li>`; }).join('')}</ol>`;
 }
 function render() {
   const s = S.step, th = s.theme;
@@ -167,7 +167,7 @@ function render() {
   if (s.kind === 'wait') return shell(th, `<h1>Tijd is om.</h1><p style="font-size:22px">Ronde ${s.n} zit erop. We gaan de antwoorden bekijken.</p>`, 9);
   if (s.kind === 'stand' || (s.kind === 'final' && S.geheim)) return shell(th, `<h2>${s.kind === 'final' ? 'De einduitslag.' : esc(s.title)}</h2>${geheim()}${rondewinst()}${S.standings.length ? `${s.kind === 'stand' ? '<h3 class="rondekop">Jullie plek</h3>' : ''}${standHtml(S.standings, S.me)}` : ''}${ronde()}`, 7);
   if (s.kind === 'final') { const w = S.standings.filter(t => t.rank === 1), ik = w.some(t => t.id === S.me), d = P.filter(p => w.some(t => t.id === p.team)); if (!P.length) haalMensen(); return shell(th, `<h1>${ik ? 'Hoera, jullie winnen!' : 'Hoera, we hebben winnaars!'}</h1>${d.length ? dansers(d) : ''}${standHtml(S.standings, S.me, true)}${ronde()}<p style="font-size:21px">Bedankt voor een mooi jaar. Proost!</p>`, 14); }
-  const head = `<div class="vraag kort">${pijl(th, nummer(s))}<h2>${isOpdracht(s) ? esc(s.q.title) : s.qid === 99 ? 'Gelijkspel' : 'Vraag ' + s.qid}</h2></div>`;
+  const head = `<div class="vraag kort">${pijl(th, nummer(s))}<h2>${isOpdracht(s) ? esc(s.q.title) : s.qid === 99 ? 'Gelijkspel' : 'Vraag ' + (s.nr ?? s.qid)}</h2></div>`;
   if (isOpdracht(s) && (s.kind === 'a' || s.q.type === 'opdracht' || !S.sub)) return shell(th, head + opdracht(s), 7);
   if (s.kind === 'a') {
     const n = S.points, mine = (S.mine || []).filter(Boolean), list = s.q.type === 'list';

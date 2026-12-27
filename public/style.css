@@ -283,3 +283,6 @@ dialog h3{position:sticky;top:-26px;z-index:2;margin:-26px -26px 6px;padding:26p
 .duo.drie{grid-template-columns:1fr}
 .podium .spel{padding-left:1.3em;display:grid;gap:14px;font-size:24px;line-height:1.25}.podium .spel small{font-size:18px}
 .o .balk i,.o .balk2 i{background:#fff}
+
+/* citaat bij een vraag */
+.citaat{margin:0;background:var(--kaart);color:var(--kfg);box-shadow:6px 6px 0 var(--sch);padding:20px 24px;font-size:26px;line-height:1.2}.citaat cite{display:block;font-style:normal;font-size:18px;margin-top:10px}

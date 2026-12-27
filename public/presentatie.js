@@ -1,4 +1,4 @@
-import { rpc, esc, $, store, pijl, logo, confetti, punten, PT, isOpdracht, nummer, klokStand, klokData } from './common.js';
+import { rpc, esc, $, store, pijl, logo, confetti, punten, PT, isOpdracht, nummer, klokStand, klokData, citaat } from './common.js';
 import qrcode from './qrcode.mjs';
 import { dansers, mensen, poppetje, afzender, groetTekst } from './poppetje.js';
 import * as geluid from './geluid.js';
@@ -78,6 +78,8 @@ function gokken(q) {
   const g = S.gokken || [], n = g.length;
   return `<p class="sub2">${'ABCD'[S.sub]}. ${esc(q.vragen[S.sub].t)}</p><div class="gokken ${n > 6 ? 'veel' : ''}" style="grid-template-columns:repeat(${n > 6 ? 4 : n > 4 || n === 3 ? 3 : 2},minmax(0,1fr))">${g.map((t, i) => kaart(`<b>${esc(t.name)}</b><strong>${t.zelf ? esc(t.zelf) : 'Niets ingevuld'}</strong><em>${t.gok ? (t.gok === t.zelf ? '✓ Goed gegokt' : `✗ Het team dacht: ${esc(t.gok)}`) : '✗ Het team gokte niets'}</em>`, t.zelf && t.zelf === t.gok ? 'goed2' : '', i)).join('')}</div>`;
 }
+// YouTube wil weten op welke site het fragment staat, en de site zelf stuurt dat niet mee
+const film = v => `<div class="film"><iframe src="https://www.youtube-nocookie.com/embed/${esc(v)}?autoplay=1&rel=0" title="Fragment" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
 function voet(s) {
   const b = S.beurt, q = s.q;
   if (q.type === 'raden') return s.kind === 'a' || !S.sub ? '' : S.sub === 1 ? 'Eén teamgenoot vult in.' : 'Nu gokt de rest van het team.';
@@ -88,6 +90,7 @@ function vraag(s) {
   const q = s.q;
   if (q.type === 'opdracht') return opdracht(q, S.beurt);
   if (q.type === 'raden') return radenVraag(q);
+  if (q.citaat) return citaat(q) + (q.type === 'choice' ? `<div class="raster">${q.options.map((o, i) => kaart(esc(o), 'optie', i)).join('')}</div>` : '');
   if (q.type === 'hint') return `<div class="raster" style="grid-template-columns:repeat(3,1fr)">${q.hints.map((h, i) => kaart(`<b>Hint ${i + 1}</b><p>${esc(h)}</p><em>${punten(3 - i)}</em>`, 'hintk')).join('')}</div>`;
   if (q.type === 'list') return S.sub ? '<p class="klok2" id="klok" role="timer"></p><div class="balk2"><i id="balk"></i></div>' : '<p class="antw2 l" style="color:inherit">Telefoons klaar?</p><p class="sub2">De klok start zo. Elke goede kern telt.</p>';
   if (q.type === 'choice') return `<div class="raster">${q.options.map((o, i) => kaart(esc(o), 'optie ' + (o.length > 8 ? 'lang' : ''), i)).join('')}</div>`;
@@ -137,7 +140,7 @@ function gewonnen() {
   const n = w.teams.map(t => esc(t.name));
   return `<p class="teller pop">${n.length > 3 ? `${n.length} teams winnen` : n.length > 1 ? `${rij(n)} winnen` : `${n[0]} wint`} ronde ${w.n} met ${punten(w.punten)}</p>`;
 }
-let getoond = '';
+let getoond = '', doel = '';
 function teken() {
   const s = S.step, th = s.theme, zaad = S.idx + 3;
   document.body.classList.remove('o', 'b', 'w'); document.body.classList.add(th);
@@ -151,13 +154,16 @@ function teken() {
   else if (s.kind === 'wait') h = `<div class="mid"><h1>Tijd is om.</h1><p class="sub2">We bekijken de antwoorden van ronde ${s.n}.</p></div>${onder('', 14)}`;
   else if (s.kind === 'stand') h = `<h2 class="kort">${esc(s.title)}</h2>${podium()}${onder(gewonnen())}`;
   else if (s.kind === 'final') h = `<h2 class="kort">${S.geheim ? 'De einduitslag.' : esc(s.title)}</h2>${podium()}${onder('<p class="teller">' + (S.geheim ? 'Wie wint de VVD-quiz van 2026?' : 'Bedankt voor een mooi jaar. Proost!') + '</p>', S.geheim ? 7 : 14)}`;
+  else if (s.kind === 'a' && S.sub && s.ans?.[0]?.v) h = film(s.ans[0].v) + onder();
   else {
     const kop = `<div class="kop2">${pijl(th, nummer(s))}<h2>${esc(s.q.title)}</h2></div>`;
     h = s.kind === 'q' ? `${kop}<div class="mid">${vraag(s)}</div>${onder(`<p class="pt">${PT(s.q)}</p>${isOpdracht(s) ? `<p class="teller">${esc(voet(s))}</p>` : ''}<p class="teller" id="teller"></p>`, 7)}` : `${kop}<div class="mid">${antwoord(s)}</div>${onder()}`;
   }
   // Een nieuw scherm heeft een andere vrije ruimte
   if (getoond !== `${S.idx}.${S.sub}`) { getoond = `${S.idx}.${S.sub}`; $('#groeten').replaceChildren(); document.body.classList.remove('groeten'); }
-  doek.innerHTML = h; tik();
+  // Een lopend fragment begint niet opnieuw als er iets anders verandert
+  if (h.includes('class="film"') && h === doel) return;
+  doel = h; doek.innerHTML = h; tik();
 }
 function bij() {
   const t = $('#teller'); if (t) t.textContent = S.teams && S.step.q.type !== 'opdracht' && !(['list', 'raden'].includes(S.step.q.type) && !S.sub) ? `${S.done} van ${S.teams} teams` : '';

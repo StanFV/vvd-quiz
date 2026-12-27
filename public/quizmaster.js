@@ -43,7 +43,7 @@ function login(msg = '') {
 function naam(x) {
   if (!x) return ''; const t = { lobby: 'Aanmelden', wait: 'Einde ronde', final: 'Einduitslag' }[x.kind];
   if (x.qid > 100) return `${x.kind === 'a' ? 'Punten' : 'Opdracht'}: ${x.title}`;
-  return t || (x.kind === 'q' || x.kind === 'a' ? `${x.kind === 'a' ? 'Antwoord' : 'Vraag'} ${x.qid === 99 ? 'gelijkspel' : x.qid + ': ' + x.title}` : x.title);
+  return t || (x.kind === 'q' || x.kind === 'a' ? `${x.kind === 'a' ? 'Antwoord' : 'Vraag'} ${x.qid === 99 ? 'gelijkspel' : (x.nr ?? x.qid) + ': ' + x.title}` : x.title);
 }
 // Welke plekken zijn nog niet onthuld? De quizmaster ziet ze al wel, de teams niet.
 const dicht = () => ['stand', 'final'].includes(M.step.kind) ? [...new Set(M.standings.map(t => t.rank).filter(r => r <= 3))].sort().slice(0, Math.max(0, M.step.subs - M.sub)) : [];
@@ -57,6 +57,7 @@ function knopTekst() {
     if (s.kind === 'q' && (!s.subs || (b.laatste && ['bezig', 'wijs'].includes(b.fase)) || (b.laatste && b.fase === 'zin' && (op || M.sub === s.subs)))) return 'Geef de punten';
     if (s.kind === 'q') return { uitleg: s.q.soort === 'stemming' ? 'Eerste vraag' : 'Eerste team', klaar: s.q.soort === 'horen' ? 'Start de klok' : 'Toon schandaal en start', bezig: 'Volgend team', zin: op || M.sub % 9 === 0 ? 'Volgend team' : 'Goed! Volgende zin', vraag: 'Tel af: 3, 2, 1', wijs: 'Volgende vraag' }[b.fase];
   }
+  if (s.kind === 'a' && M.sub < s.subs) return 'Speel het fragment';
   if (M.sub < s.subs) return s.q.type === 'list' ? 'Start de klok' : `Toon hint ${M.sub + 2}`;
   if (s.kind === 'lobby') return 'Start de quiz'; if (s.kind === 'wait') return 'Toon antwoorden'; if (s.kind === 'round') return 'Eerste vraag';
   const n = steps[M.idx + 1]; if (!n) return 'Klaar';
@@ -84,7 +85,7 @@ function podium() {
   if (s.kind === 'final') return `<h1>${dicht().length ? 'De einduitslag.' : 'Hoera, we hebben winnaars!'}</h1>${standHtml(M.standings, null, true, dicht())}`;
   let b = `<div class="vraag">${pijl(th, nummer(s))}<h2>${esc(q.title)}</h2></div>`;
   if (isOpdracht(s)) return `${b}<p class="pt">${PT(q)}</p>${opdracht(s)}`;
-  if (s.kind === 'a') return b + answerHtml(s);
+  if (s.kind === 'a') return b + answerHtml(s) + (s.ans?.[0]?.v ? `<p style="font-size:20px">${M.sub ? 'Het fragment speelt op het grote scherm.' : 'Bij dit antwoord hoort een fragment.'} Speelt het niet? <a href="https://www.youtube.com/watch?v=${esc(s.ans[0].v)}" target="_blank" rel="noopener" style="color:inherit">Open het op YouTube</a>.</p>` : '');
   b += `<p class="pt">${PT(q)}</p>` + beeld(q);
   if (q.type === 'hint') b += q.hints.map((x, i) => `<div class="kaart hint"><small>Hint ${i + 1}<em>${punten(3 - i)}</em></small><p>${esc(x)}</p></div>`).join('');
   else if (q.type === 'list') b += M.sub ? '<div><p class="klok" id="klok" role="timer"></p><div class="balk"><i id="balk"></i></div></div>' : '<p style="font-size:24px">Iedereen klaar? Start dan de klok.</p>';
