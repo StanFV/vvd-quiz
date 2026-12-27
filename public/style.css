@@ -162,17 +162,12 @@ dialog::backdrop{background:rgba(6,31,155,.75)}dialog h3{font-size:26px;margin-b
 .dansers{margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:16px 10px}
 .dansers figure{margin:0;width:92px;text-align:center}.dansers figcaption{font-size:16px;margin-top:4px;overflow-wrap:anywhere}
 
-/* teamleden kiezen */
-.leden{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;padding:0;min-width:0}
-.leden legend{padding:0;font-size:18px;margin-bottom:8px}
-.lid{background:#fff;color:var(--blauw);border:4px solid #fff;padding:10px 4px 8px;display:grid;justify-items:center;align-content:start;gap:4px;font-size:16px;line-height:1.1;min-width:0}
-.lid .pop3{width:72px;background:none}.lid span{overflow-wrap:anywhere}.lid small{font-size:14px;overflow-wrap:anywhere}
-.lid[aria-pressed=true]{background:var(--groen);border-color:var(--blauw)}
-.lid[aria-pressed=true]::after{content:"✓ Doet mee";font-size:14px}
-.lid:disabled{opacity:.55;cursor:default}
-.tekstknop{background:none;color:inherit;text-decoration:underline;text-underline-offset:4px;min-height:44px;align-self:center;font-size:18px}
+/* andere teams op de telefoon */
+.rivalen{display:grid;gap:22px}.rivalen section{background:var(--donker);padding:14px 10px 16px}.rivalen h3{font-size:22px;text-align:center;overflow-wrap:anywhere}.rivalen section>p{text-align:center;font-size:17px;margin-top:4px}
+.rivalen .dansers figure{width:66px}.rivalen .dansers figcaption{font-size:14px}
 
 /* teams samenstellen door de quizmaster */
+.vul{justify-self:start;align-self:flex-start;font-size:19px;min-height:50px;padding:11px 20px;background:var(--oranje);box-shadow:none!important}
 dialog.breed{max-width:min(760px,94vw);width:100%;max-height:92dvh;overflow:auto}
 .indeling{list-style:none;padding:0;display:grid;gap:0;margin:14px 0}
 .indeling li{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,240px) auto;gap:12px;align-items:center;border-top:3px solid var(--blauw);padding:6px 0}

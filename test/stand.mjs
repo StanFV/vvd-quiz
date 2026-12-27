@@ -7,7 +7,7 @@ const [S,A,Q]=await Promise.all([mk(1920,1080),mk(390,780),mk(1440,860)]);const 
 const L={'De Kalkovens':['erik','berrie','jeanet'],'Oranje Boven':['hannibal','martijn','ruben'],'De Lijstduwers':['bert','gea'],'Zonder Poespas':['rien','werner','michel']};
 const past=()=>S.evaluate(()=>{const o=document.querySelector('.onder').getBoundingClientRect(),k=document.querySelector('h2').getBoundingClientRect();return [...document.querySelectorAll('.plek3,.plek3 svg,.rest li')].filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>1900||r.top<k.bottom-10||r.bottom>o.top+30}).length+[...document.querySelectorAll('.namen3')].filter(e=>e.scrollHeight>e.clientHeight+2).length});
 async function ronde(naam,extra){
- await m('reset');const T={};for(const [n,l] of Object.entries(L))T[n]=(await rpc('quiz_join',{p_name:n,p_people:l})).token;for(const n of extra)T[n]=(await rpc('quiz_join',{p_name:n})).token;
+ await m('reset');const T={};for(const [n,l] of Object.entries(L)){T[n]=(await rpc('quiz_join',{p_name:n})).token;const team=(await m('state')).teams.find(t=>t.name===n).id;for(const person of l)await rpc('quiz_teams',{p_code:'test',p_action:'assign',p_arg:{person,team}})}for(const n of extra)T[n]=(await rpc('quiz_join',{p_name:n})).token;
  const st=await m('state',{full:true}),at=st.steps.filter(x=>x.kind==='stand')[1].idx,q=st.steps.find(x=>x.kind==='q'&&x.qid===5).idx;
  await m('goto',{idx:q});await rpc('quiz_answer',{p_token:T['De Kalkovens'],p_qid:5,p_value:['1%']});
  let i=0;for(const t of st.teams)await m('points',{team:t.id,qid:6,points:Math.max(0,7-i++)});
