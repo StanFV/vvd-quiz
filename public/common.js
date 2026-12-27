@@ -32,7 +32,7 @@ export function confetti(th, n, seed = 1) {
   return `<div class="confetti" aria-hidden="true">${o}</div>`;
 }
 export const punten = n => n === 1 ? '1 punt' : `${n} punten`;
-export const PT = q => ({ hint: 'Je mag één keer raden', list: '3 punten voor het beste team', numbers: '1 punt per goed aantal', match: '1 punt per goede plaats', tf: '1 punt per stelling' }[q.type] || (q.type === 'closest' ? 'Wie het dichtstbij zit, wint' : punten(q.max)));
+export const PT = q => ({ hint: 'Eén keer raden per hint', list: '3 punten voor het beste team', numbers: '1 punt per goed aantal', match: '1 punt per goede plaats', tf: '1 punt per stelling' }[q.type] || (q.type === 'closest' ? 'Wie het dichtstbij zit, wint' : punten(q.max)));
 
 // Het goede antwoord, voor spelers en quizmaster. hits kleurt per onderdeel goed of fout.
 export function answerHtml(step, hits, mine) {

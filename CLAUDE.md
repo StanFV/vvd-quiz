@@ -32,6 +32,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/001_schema.sql` | Tabellen en functies |
 | `supabase/migrations/002_vragen.sql` | Vragen, antwoorden en volgorde. **Gegenereerd** door `test/seed.py` |
 | `supabase/migrations/003_presentatie.sql` | Functie voor de presentatie |
+| `supabase/migrations/004_raden_per_hint.sql` | Vervangt `quiz_answer` en `quiz_screen` |
 | `test/` | Lokale server en tests |
 
 ## Hoe het werkt
@@ -56,7 +57,7 @@ Deze functies zijn bewust `security definer` en open voor `anon`. De eerste vier
 |---|---|---|
 | `text` | 1, 2, 4, 9, 11 t/m 14, 17 t/m 23 | 1 per goed onderdeel |
 | `choice`, `tf`, `match`, `numbers` | 5 en 15, 16, 10, 6 | 1 per goed onderdeel |
-| `hint` | 3 | 3, 2 of 1, afhankelijk van het aantal hints. Eén keer raden |
+| `hint` | 3 | Eén gok per hint. De eerste goede gok telt: 3, 2 of 1 punt |
 | `list` | 7 | 60 seconden, 3 punten voor het team met de meeste kernen |
 | `closest` | 8, 99 | 1 punt voor wie het dichtstbij zit (99 beslist alleen gelijkspel) |
 
@@ -85,7 +86,7 @@ Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pa
 2. Draai `npm run logic` en werk zo nodig de antwoorden in `test/logic.mjs` bij. Het totaal hoort 47 punten te zijn, dat controleert `seed.py`.
 3. Een push verandert **de live database niet**. Werk daar de rij in `quiz.questions` bij (`pub` en `ans`), alleen als er geen quiz loopt.
 
-**De database:** voeg een nieuwe migratie toe (`004_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+**De database:** voeg een nieuwe migratie toe (`005_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
 
 **De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
 

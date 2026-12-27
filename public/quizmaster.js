@@ -63,16 +63,17 @@ function antw(t, q) {
   const v = t.value; if (!v || !v.some(Boolean)) return 'Niets ingevuld';
   if (q.type === 'list') return `${t.cnt} goed: ${v.map(esc).join(', ')}`;
   if (q.type === 'closest') return esc(v[0]);
+  if (q.type === 'hint') return v.map((x, i) => x && `<span class="${t.cnt && i === t.sub ? 'ok' : 'nee'}">Hint ${i + 1}: ${esc(x)}</span>`).filter(Boolean).join(', ');
   const loose = M.step.qid === 4, lab = { numbers: 1, match: 1 }[q.type] ? q.fields : v.length > 1 && !loose ? 'ABCD'.split('') : [];
-  return v.map((x, i) => `<span class="${loose ? '' : t.hits?.[i] ? 'ok' : 'nee'}">${lab[i] ? esc(lab[i]) + ': ' : ''}${esc(x || 'leeg')}</span>`).join(', ') + (q.type === 'hint' ? ` (bij hint ${t.sub + 1})` : '');
+  return v.map((x, i) => `<span class="${loose ? '' : t.hits?.[i] ? 'ok' : 'nee'}">${lab[i] ? esc(lab[i]) + ': ' : ''}${esc(x || 'leeg')}</span>`).join(', ');
 }
 function zij() {
   const s = M.step, q = s.q, T = M.teams, open = s.kind === 'a' || toon;
   if (!q) return `<div class="zijkop"><h3>${T.length === 1 ? '1 team' : T.length + ' teams'}</h3>${s.kind === 'lobby' ? '<a class="klein" href="/presentatie" target="_blank" rel="noopener">Open presentatie</a>' : ''}${s.kind === 'lobby' || s.kind === 'final' ? '<button class="klein licht" data-reset>Quiz leegmaken</button>' : ''}</div><div>${T.map(t => { const p = M.standings.find(x => x.id === t.id); return `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${t.online ? 'Verbonden' : 'Niet verbonden'}${s.kind === 'lobby' ? '' : ', ' + punten(p?.points || 0)}</span><div class="acties"><button class="klein licht" data-link="${t.id}">Andere telefoon</button><button class="klein licht" data-weg="${t.id}">Verwijder</button></div></div>`; }).join('') || '<p>Nog geen teams. Laat ze de QR-code scannen.</p>'}</div>`;
-  const klaar = T.filter(t => t.value?.some(Boolean)).length;
+  const inge = t => q.type === 'hint' && s.kind === 'q' ? !!t.value?.[M.sub] : !!t.value?.some(Boolean), klaar = T.filter(inge).length;
   return `<div class="zijkop"><h3>${klaar} van ${T.length} teams ${klaar === 1 ? 'heeft' : 'hebben'} iets ingevuld</h3>${s.kind === 'q' ? `<button class="klein" data-toon>${toon ? 'Verberg antwoorden' : 'Toon antwoorden'}</button>` : ''}</div>
   ${s.kind === 'q' && toon ? `<p class="geheim">Goed antwoord: ${M.show.map(x => (x.l ? esc(x.l) + ': ' : '') + esc(x.t)).join(', ')}</p>` : ''}
-  <div>${T.map(t => `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${open ? antw(t, q) : t.value?.some(Boolean) ? '✓ Ingevuld' : 'Nog bezig'}</span>${open && s.qid !== 99 ? `<div class="stap ${t.manual ? 'hand' : ''}"><button data-p="${t.id}" data-v="${t.points - 1}" ${t.points <= 0 ? 'disabled' : ''} aria-label="Punt eraf voor ${esc(t.name)}">−</button><b title="${t.manual ? 'Door jou aangepast' : ''}">${t.points}</b><button data-p="${t.id}" data-v="${t.points + 1}" ${t.points >= q.max ? 'disabled' : ''} aria-label="Punt erbij voor ${esc(t.name)}">+</button></div>` : ''}</div>`).join('')}</div>
+  <div>${T.map(t => `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${open ? antw(t, q) : inge(t) ? '✓ Ingevuld' : 'Nog bezig'}</span>${open && s.qid !== 99 ? `<div class="stap ${t.manual ? 'hand' : ''}"><button data-p="${t.id}" data-v="${t.points - 1}" ${t.points <= 0 ? 'disabled' : ''} aria-label="Punt eraf voor ${esc(t.name)}">−</button><b title="${t.manual ? 'Door jou aangepast' : ''}">${t.points}</b><button data-p="${t.id}" data-v="${t.points + 1}" ${t.points >= q.max ? 'disabled' : ''} aria-label="Punt erbij voor ${esc(t.name)}">+</button></div>` : ''}</div>`).join('')}</div>
   ${open && s.qid !== 99 ? '<p style="font-size:15px">De app kijkt zelf na. Is een antwoord toch goed of fout, pas de punten dan aan met − en +.</p>' : ''}`;
 }
 function render() {
