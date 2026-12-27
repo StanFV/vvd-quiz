@@ -1,10 +1,10 @@
 import { rpc, esc, $, $$, store, pijl, logo, confetti, punten, PT, answerHtml, standHtml, beeld } from './common.js';
 import qrcode from './qrcode.mjs';
-import { poppetje, voornaam, mensen } from './poppetje.js';
+import { poppetje, voornaam } from './poppetje.js';
 const app = $('#app2'), dlg = $('#dlg');
 const h = location.hash.match(/^#code=(.+)$/);
 if (h) { store.set('quiz-code', decodeURIComponent(h[1])); history.replaceState(null, '', location.pathname); }
-let code = store.get('quiz-code'), M = null, steps = [], last = '', busy = false, fails = 0, end = null, toon = store.get('quiz-toon') !== 'nee', seq = 0, P = [], tel = 0;
+let code = store.get('quiz-code'), M = null, steps = [], last = '', busy = false, fails = 0, end = null, toon = store.get('quiz-toon') !== 'nee', seq = 0, P = [], tel = 0, open = null;
 const qr = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); };
 
 async function call(action = 'state', arg = {}) {
@@ -23,7 +23,17 @@ async function act(action, arg) {
   busy = false; $$('.bar button').forEach(b => b.disabled = false);
 }
 const go = d => M && act(d, { idx: M.idx, sub: M.sub });
-setInterval(async () => { if (code && M && !busy) try { await call(); if (!M?.step.q && tel++ % 3 === 0) { P = await mensen() || P; render(); } } catch { if (++fails > 2) $('#off').hidden = false; } }, 1200);
+setInterval(async () => { if (code && M && !busy) try { await call(); if (M && tel++ % 3 === 0) await deelnemers(); } catch { if (++fails > 2) $('#off').hidden = false; } }, 1200);
+
+// Deelnemers en het slotje. Lukt het niet, dan loopt de quiz gewoon door.
+async function deelnemers() {
+  try { const r = await rpc('quiz_teams', { p_code: code, p_action: 'state', p_arg: {} }); if (r.people) neem(r); } catch { return; }
+  render();
+  // Staat het menu open, dan komen nieuwe teams er vanzelf bij, behalve als je net iets kiest of typt
+  if (dlg.open && dlg.dataset.menu && !$('.keuslijst') && document.activeElement?.tagName !== 'INPUT' && dlg.dataset.menu !== menuSleutel()) indeling();
+}
+const neem = r => { P = r.people; if ('open' in r) open = r.open; };
+const menuSleutel = () => JSON.stringify([P, M.teams.map(t => [t.id, t.name, t.online])]);
 
 function login(msg = '') {
   M = null; last = ''; document.body.className = 'b';
@@ -72,17 +82,20 @@ function antw(t, q) {
   return v.map((x, i) => `<span class="${loose ? '' : t.hits?.[i] ? 'ok' : 'nee'}">${lab[i] ? esc(lab[i]) + ': ' : ''}${esc(x || 'leeg')}</span>`).join(', ');
 }
 const wie = t => P.filter(p => p.team === t.id).map(p => esc(voornaam(p))).join(', ');
-function zij() {
-  const s = M.step, q = s.q, T = M.teams, open = s.kind === 'a' || toon;
-  if (!q) return `<div class="zijkop"><h3>${T.length === 1 ? '1 team' : T.length + ' teams'}</h3>${s.kind === 'lobby' ? '<a class="klein" href="/presentatie" target="_blank" rel="noopener">Open presentatie</a>' : ''}${s.kind === 'lobby' || s.kind === 'final' ? '<button class="klein licht" data-reset>Quiz leegmaken</button>' : ''}</div>${P.length ? `<button class="knop vul" data-indeling>Teams samenstellen</button>${s.kind === 'lobby' && T.length ? `<p>${P.some(p => !p.team) ? `${P.filter(p => !p.team).length} van de ${P.length} deelnemers ${P.filter(p => !p.team).length === 1 ? "heeft" : "hebben"} nog geen team.` : 'Iedereen zit in een team. De quiz kan beginnen.'}</p>` : ''}` : ''}<div>${T.map(t => { const p = M.standings.find(x => x.id === t.id); return `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${t.online ? 'Verbonden' : 'Niet verbonden'}${s.kind === 'lobby' ? '' : ', ' + punten(p?.points || 0)}${wie(t) && `<br>${wie(t)}`}</span><div class="acties"><button class="klein licht" data-link="${t.id}">Andere telefoon</button><button class="klein licht" data-weg="${t.id}">Verwijder</button></div></div>`; }).join('') || '<p>Nog geen teams. Laat ze de QR-code scannen.</p>'}</div>`;
+const SLOT = o => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${o ? 'M7 11V7a5 5 0 0 1 9.6-2' : 'M7 11V7a5 5 0 0 1 10 0v4'}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M4 11h16v11H4z" fill="currentColor"/></svg>`;
+const boven = () => `<div class="boven">${open === null ? '' : `<button class="slot ${open ? 'los' : ''}" role="switch" aria-checked="${open}" data-slot>${SLOT(open)}${open ? 'Aanmelden open' : 'Aanmelden dicht'}</button>`}<button class="klein" data-indeling>Teams (${M.teams.length})</button></div>`;
+function zij() { return boven() + inhoud(); }
+function inhoud() {
+  const s = M.step, q = s.q, T = M.teams, zien = s.kind === 'a' || toon;
+  if (!q) return `<div class="zijkop"><h3>${T.length === 1 ? '1 team' : T.length + ' teams'}</h3>${s.kind === 'lobby' ? '<a class="klein" href="/presentatie" target="_blank" rel="noopener">Open presentatie</a>' : ''}${s.kind === 'lobby' || s.kind === 'final' ? '<button class="klein licht" data-reset>Quiz leegmaken</button>' : ''}</div>${P.length ? `${s.kind === 'lobby' && T.length ? `<p>${P.some(p => !p.team) ? `${P.filter(p => !p.team).length} van de ${P.length} deelnemers ${P.filter(p => !p.team).length === 1 ? "heeft" : "hebben"} nog geen team.` : 'Iedereen zit in een team. De quiz kan beginnen.'}</p>` : ''}` : ''}<div>${T.map(t => { const p = M.standings.find(x => x.id === t.id); return `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${t.online ? 'Verbonden' : 'Niet verbonden'}${s.kind === 'lobby' ? '' : ', ' + punten(p?.points || 0)}${wie(t) && `<br>${wie(t)}`}</span><div class="acties"><button class="klein licht" data-link="${t.id}">Andere telefoon</button><button class="klein licht" data-weg="${t.id}">Verwijder</button></div></div>`; }).join('') || '<p>Nog geen teams. Laat ze de QR-code scannen.</p>'}</div>`;
   const inge = t => q.type === 'hint' && s.kind === 'q' ? !!t.value?.[M.sub] : !!t.value?.some(Boolean), klaar = T.filter(inge).length;
   return `<div class="zijkop"><h3>${klaar} van ${T.length} teams ${klaar === 1 ? 'heeft' : 'hebben'} iets ingevuld</h3>${s.kind === 'q' ? `<button class="klein" data-toon>${toon ? 'Verberg antwoorden' : 'Toon antwoorden'}</button>` : ''}</div>
   ${s.kind === 'q' && toon ? `<p class="geheim">Goed antwoord: ${M.show.map(x => (x.l ? esc(x.l) + ': ' : '') + esc(x.t)).join(', ')}</p>` : ''}
-  <div>${T.map(t => `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${open ? antw(t, q) : inge(t) ? '✓ Ingevuld' : 'Nog bezig'}</span>${open && s.qid !== 99 ? `<div class="stap ${t.manual ? 'hand' : ''}"><button data-p="${t.id}" data-v="${t.points - 1}" ${t.points <= 0 ? 'disabled' : ''} aria-label="Punt eraf voor ${esc(t.name)}">−</button><b title="${t.manual ? 'Door jou aangepast' : ''}">${t.points}</b><button data-p="${t.id}" data-v="${t.points + 1}" ${t.points >= q.max ? 'disabled' : ''} aria-label="Punt erbij voor ${esc(t.name)}">+</button></div>` : ''}</div>`).join('')}</div>
-  ${open && s.qid !== 99 ? '<p style="font-size:15px">De app kijkt zelf na. Is een antwoord toch goed of fout, pas de punten dan aan met − en +.</p>' : ''}`;
+  <div>${T.map(t => `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${zien ? antw(t, q) : inge(t) ? '✓ Ingevuld' : 'Nog bezig'}</span>${zien && s.qid !== 99 ? `<div class="stap ${t.manual ? 'hand' : ''}"><button data-p="${t.id}" data-v="${t.points - 1}" ${t.points <= 0 ? 'disabled' : ''} aria-label="Punt eraf voor ${esc(t.name)}">−</button><b title="${t.manual ? 'Door jou aangepast' : ''}">${t.points}</b><button data-p="${t.id}" data-v="${t.points + 1}" ${t.points >= q.max ? 'disabled' : ''} aria-label="Punt erbij voor ${esc(t.name)}">+</button></div>` : ''}</div>`).join('')}</div>
+  ${zien && s.qid !== 99 ? '<p style="font-size:15px">De app kijkt zelf na. Is een antwoord toch goed of fout, pas de punten dan aan met − en +.</p>' : ''}`;
 }
 function render() {
-  const s = M.step, key = JSON.stringify([M.idx, M.sub, s, M.teams, M.standings, toon, steps.length, P]);
+  const s = M.step, key = JSON.stringify([M.idx, M.sub, s, M.teams, M.standings, toon, steps.length, P, open]);
   if (key === last) return;
   const stage = `${M.idx}.${M.sub}.${s.kind === 'stand' || s.kind === 'final' ? JSON.stringify(M.standings) : ''}`;
   if (!$('.meester')) { app.innerHTML = '<div class="meester"><section class="podium"></section><aside class="zij"></aside></div><nav class="bar"><button class="knop terug">Vorige</button><select aria-label="Ga naar"></select><button class="knop vooruit"></button></nav>'; $('.terug').onclick = () => go('prev'); $('.vooruit').onclick = () => go('next'); $('.bar select').onchange = e => spring(+e.target.value); }
@@ -104,25 +117,40 @@ async function zet(action, arg) {
   let fout = '';
   try {
     const r = await rpc('quiz_teams', { p_code: code, p_action: action, p_arg: arg });
-    if (r.people) P = r.people; else fout = r.error === 'code' ? 'Deze code klopt niet.' : r.error;
+    if (r.people) neem(r); else fout = r.error === 'code' ? 'Deze code klopt niet.' : r.error;
     if (action === 'team' && !fout) await call();
   } catch { fout = 'Opslaan lukt niet. Probeer het opnieuw.'; }
-  render(); indeling(fout);
+  render(); if (action !== 'open') indeling(fout);
 }
 function indeling(fout = '') {
-  const y = dlg.scrollTop; dlg.className = 'breed';
-  const vrij = P.filter(p => !p.team).length;
-  dlg.innerHTML = `<h3>Teams samenstellen</h3><p>${vrij ? `${vrij} van de ${P.length} deelnemers ${vrij === 1 ? 'heeft' : 'hebben'} nog geen team.` : 'Iedereen zit in een team.'}</p><p class="fout" role="alert">${esc(fout)}</p>
-  <ul class="indeling">${P.map((p, i) => `<li>${poppetje(p, i, false)}<span>${esc(p.name)}</span><select data-wie="${esc(p.id)}" aria-label="Team van ${esc(p.name)}"><option value="">Geen team</option>${M.teams.map(t => `<option value="${t.id}" ${t.id === p.team ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>${p.id.startsWith('gast-') ? `<button class="klein licht" data-gast="${esc(p.id)}" aria-label="Verwijder ${esc(p.name)}">✕</button>` : ''}</li>`).join('')}</ul>
+  const y = dlg.scrollTop, vrij = P.filter(p => !p.team); dlg.className = 'breed'; dlg.dataset.menu = menuSleutel();
+  const chip = (p, i, k, wat) => `<li>${poppetje(p, i, false)}${esc(p.name)}${k ? `<button ${k}="${esc(p.id)}" aria-label="${wat} ${esc(p.name)}">✕</button>` : ''}</li>`;
+  const optie = (p, t) => `<option value="${esc(p.id)}">${esc(p.name)}${t ? ` (nu ${esc(t)})` : ''}</option>`;
+  dlg.innerHTML = `<h3>${M.teams.length === 1 ? '1 team' : M.teams.length + ' teams'}</h3><p class="fout" role="alert">${esc(fout)}</p>
+  <ul class="teams">${M.teams.map(t => { const er = P.filter(p => p.team === t.id), ander = P.filter(p => p.team && p.team !== t.id); return `<li class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><div class="acties"><button class="klein licht" data-link="${t.id}">Andere telefoon</button><button class="klein licht" data-weg="${t.id}" aria-label="Verwijder ${esc(t.name)}">Verwijder</button></div>
+    ${er.length ? `<ul class="leden">${er.map((p, i) => chip(p, i, 'data-los', 'Haal uit het team:')).join('')}</ul>` : ''}${P.length > er.length ? `<select data-bij="${t.id}" aria-label="Voeg iemand toe aan ${esc(t.name)}"><option value="">+ Voeg iemand toe</option>${vrij.map(p => optie(p)).join('')}${ander.length ? `<optgroup label="Zit al in een team">${ander.map(p => optie(p, p.tname)).join('')}</optgroup>` : ''}</select>` : ''}</li>`; }).join('') || '<li class="team">Nog geen teams. Laat ze de QR-code scannen of maak er hieronder zelf een.</li>'}</ul>
+  <h4 class="tussen">Nog geen team</h4>${vrij.length ? `<ul class="leden">${vrij.map((p, i) => chip(p, i, p.id.startsWith('gast-') ? 'data-gast' : '', 'Verwijder')).join('')}</ul>` : '<p>Iedereen zit in een team.</p>'}
   <div class="erbij"><form data-nieuw="team"><input name="n" maxlength="24" required autocomplete="off" placeholder="Nieuw team" aria-label="Naam van het nieuwe team"><button class="klein">Maak</button></form><form data-nieuw="guest"><input name="n" maxlength="40" required autocomplete="off" placeholder="Extra deelnemer" aria-label="Naam van de extra deelnemer"><button class="klein">Voeg toe</button></form></div>
-  <p style="font-size:16px;margin-top:12px">Een team dat je hier maakt, open je op een telefoon via de knop Andere telefoon.</p><div class="rij"><button class="klein licht" id="nee">Klaar</button></div>`;
+  <p style="font-size:16px;margin-top:12px">Een team dat je hier maakt, open je op een telefoon met de knop Andere telefoon.</p><div class="rij"><button class="klein licht" id="nee">Klaar</button></div>`;
   $('#nee').onclick = () => dlg.close();
-  $$('[data-wie]', dlg).forEach(e => e.onchange = () => zet('assign', { person: e.dataset.wie, team: e.value }));
+  const terug = () => indeling();
+  $$('[data-bij]', dlg).forEach(e => e.onchange = () => e.value && zet('assign', { person: e.value, team: e.dataset.bij }));
+  $$('[data-los]', dlg).forEach(e => e.onclick = () => zet('assign', { person: e.dataset.los, team: '' }));
   $$('[data-gast]', dlg).forEach(e => e.onclick = () => zet('unguest', { person: e.dataset.gast }));
+  $$('[data-weg]', dlg).forEach(e => e.onclick = () => weg(e.dataset.weg, terug));
+  $$('[data-link]', dlg).forEach(e => e.onclick = () => link(e.dataset.link, terug));
   $$('[data-nieuw]', dlg).forEach(f => f.onsubmit = e => { e.preventDefault(); zet(f.dataset.nieuw, { name: f.n.value }); });
   if (!dlg.open) dlg.showModal(); dlg.scrollTop = y;
 }
-function vraag(t, b, ja, f) { dlg.className = ''; dlg.innerHTML = `<h3>${t}</h3><p>${b}</p><div class="rij">${ja ? `<button class="klein" id="ja">${ja}</button>` : ''}<button class="klein licht" id="nee">${ja ? 'Annuleer' : 'Sluit'}</button></div>`; $('#nee').onclick = () => dlg.close(); if (ja) $('#ja').onclick = () => { dlg.close(); f(); }; dlg.showModal(); }
+function vraag(t, b, ja, f, terug) { dlg.className = ''; dlg.dataset.menu = ''; dlg.innerHTML = `<h3>${t}</h3><p>${b}</p><div class="rij">${ja ? `<button class="klein" id="ja">${ja}</button>` : ''}<button class="klein licht" id="nee">${ja ? 'Annuleer' : 'Sluit'}</button></div>`; $('#nee').onclick = () => terug ? terug() : dlg.close(); if (ja) $('#ja').onclick = () => { if (!terug) dlg.close(); f(); }; if (!dlg.open) dlg.showModal(); }
+function weg(id, terug) {
+  const t = M.teams.find(x => x.id === id); if (!t) return;
+  vraag('Team verwijderen?', `${esc(t.name)} verdwijnt met alle antwoorden. Dit kun je niet terugdraaien.`, 'Verwijder team', async () => { await act('remove', { team: id }); if (terug) { P = P.map(p => p.team === id ? { ...p, team: null, tname: null } : p); render(); terug(); } }, terug);
+}
+function link(id, terug) {
+  const t = M.teams.find(x => x.id === id); if (!t) return;
+  vraag('Verder op een andere telefoon', `Laat ${esc(t.name)} deze code scannen. Alle antwoorden blijven staan.<span class="qr" style="display:block;margin-top:14px;padding:0">${qr(location.origin + '/#t=' + t.token)}</span>`, '', null, terug);
+}
 function spring(i) {
   const over = steps.filter(x => x.kind === 'a' && x.idx > M.idx && x.idx <= i).length;
   const f = () => act('goto', { idx: i });
@@ -132,10 +160,11 @@ app.addEventListener('click', e => {
   const d = e.target.closest('button')?.dataset; if (!d || !M) return;
   if ('toon' in d) { toon = !toon; store.set('quiz-toon', toon ? 'ja' : 'nee'); render(); }
   else if (d.p) act('points', { team: d.p, qid: M.step.qid, points: +d.v });
-  else if (d.weg) { const t = M.teams.find(x => x.id === d.weg); vraag('Team verwijderen?', `${esc(t.name)} verdwijnt met alle antwoorden. Dit kun je niet terugdraaien.`, 'Verwijder team', () => act('remove', { team: t.id })); }
-  else if (d.link) { const t = M.teams.find(x => x.id === d.link); vraag('Verder op een andere telefoon', `Laat ${esc(t.name)} deze code scannen. Alle antwoorden blijven staan.<span class="qr" style="display:block;margin-top:14px;padding:0">${qr(location.origin + '/#t=' + t.token)}</span>`); }
+  else if (d.weg) weg(d.weg);
+  else if (d.link) link(d.link);
+  else if ('slot' in d) zet('open', { open: !open });
   else if ('indeling' in d) indeling();
-  else if ('reset' in d) vraag('Quiz leegmaken?', 'Alle teams, antwoorden en punten verdwijnen en de quiz begint opnieuw. Dit kun je niet terugdraaien.', 'Maak leeg', () => act('reset', {}));
+  else if ('reset' in d) vraag('Quiz leegmaken?', 'Alle teams, antwoorden en punten verdwijnen en de quiz begint opnieuw. Dit kun je niet terugdraaien.', 'Maak leeg', async () => { await act('reset', {}); if (open === false) zet('open', { open: true }); });
 });
 addEventListener('keydown', e => { if (!M || dlg.open || e.repeat || /INPUT|SELECT/.test(e.target.tagName)) return; if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); go('next'); } if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go('prev'); } });
 function tick() { const k = $('#klok'); if (!k || end == null) return; const r = Math.max(0, (end - Date.now()) / 1000); k.textContent = r > 0 ? Math.min(60, Math.ceil(r)) : 'Stop!'; $('#balk').style.width = Math.min(100, r / 60 * 100) + '%'; }
