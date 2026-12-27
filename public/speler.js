@@ -1,8 +1,10 @@
 import { rpc, esc, $, $$, store, pijl, logo, confetti, punten, PT, answerHtml, standHtml, beeld } from './common.js';
+import { poppetje, dansers, voornaam, mensen } from './poppetje.js';
 const app = $('#app');
 const m = location.hash.match(/^#t=([0-9a-f-]{36})$/);
 if (m) { store.set('quiz-token', m[1]); history.replaceState(null, '', '/'); }
 let token = store.get('quiz-token'), S = null, rev = 0, fails = 0, end = null, timer, polling = false;
+let P = [], gekozen = new Set(), leden = null;
 const draft = {}, dirty = {}, sending = {}, failed = {};
 
 /* ---------- opslaan ---------- */
@@ -32,7 +34,7 @@ async function poll() {
     const r = await rpc('quiz_player', { p_token: token, p_rev: rev });
     fails = 0; $('#off').hidden = true;
     if (want !== token) return;
-    if (r.error === 'no_team') { token = null; store.set('quiz-token', null); S = null; rev = 0; [draft, dirty, failed].forEach(o => Object.keys(o).forEach(k => delete o[k])); return joinScreen('Je team staat niet meer in de quiz. Meld je opnieuw aan.'); }
+    if (r.error === 'no_team') { token = null; store.set('quiz-token', null); S = null; leden = null; rev = 0; [draft, dirty, failed].forEach(o => Object.keys(o).forEach(k => delete o[k])); return joinScreen('Je team staat niet meer in de quiz. Meld je opnieuw aan.'); }
     if (r.left != null) end = Date.now() + r.left * 1000; else end = null;
     if (!r.same) {
       const nieuw = !S || S.idx !== r.idx || S.sub !== r.sub;
@@ -52,6 +54,40 @@ async function poll() {
 setInterval(poll, 1000);
 document.addEventListener('visibilitychange', () => document.hidden ? flush() : poll());
 
+/* ---------- wie zit er in het team ---------- */
+async function haalMensen() {
+  const kiezer = $('#leden'), kind = S?.step.kind;
+  if (document.hidden || !(kiezer || kind === 'lobby' || kind === 'final')) return;
+  const r = await mensen(); if (!r) return;
+  const anders = JSON.stringify(r) !== JSON.stringify(P); P = r;
+  if (!anders) return;
+  if ($('#leden')) kies(); else if (S && ['lobby', 'final'].includes(S.step.kind)) render();
+}
+setInterval(haalMensen, 3000);
+const eigen = () => P.filter(p => p.tname && p.tname === S?.team);
+function kies() {
+  const f = $('#leden'); if (!f) return;
+  const bezet = p => p.team && p.tname !== S?.team;
+  P.filter(bezet).forEach(p => gekozen.delete(p.id));
+  f.hidden = !P.length;
+  f.innerHTML = '<legend>Wie zitten er in jullie team?</legend>' + P.map((p, i) => `<button type="button" class="lid" data-lid="${esc(p.id)}" aria-pressed="${gekozen.has(p.id)}" ${bezet(p) ? 'disabled' : ''}>${poppetje(p, i, gekozen.has(p.id))}<span>${esc(voornaam(p))}</span>${bezet(p) ? `<small>Zit bij ${esc(p.tname)}</small>` : ''}</button>`).join('');
+  $$('[data-lid]', f).forEach(b => b.onclick = () => { const id = b.dataset.lid; gekozen.has(id) ? gekozen.delete(id) : gekozen.add(id); kies(); $(`[data-lid="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); });
+}
+function ledenScherm() {
+  leden = true; gekozen = new Set(eigen().map(p => p.id));
+  shell(S.step.theme, `<h2>${esc(S.team)}</h2><form id="wijzig" class="velden"><fieldset id="leden" class="leden"></fieldset><p class="fout" role="alert"></p><button class="knop">Bewaar team</button></form>`, 5);
+  kies(); scrollTo(0, 0);
+  $('#wijzig').onsubmit = async e => {
+    e.preventDefault(); const b = $('.knop', e.target); b.disabled = true;
+    try {
+      const r = await rpc('quiz_members', { p_token: token, p_people: [...gekozen] });
+      if (r.error) $('.fout').textContent = r.error;
+      else { P = await mensen() || P; leden = null; return render(); }
+    } catch { $('.fout').textContent = 'Opslaan lukt niet. Probeer het opnieuw.'; }
+    b.disabled = false;
+  };
+}
+
 /* ---------- schermen ---------- */
 function shell(th, body, conf = 6, kop = true) {
   document.body.className = th;
@@ -59,21 +95,24 @@ function shell(th, body, conf = 6, kop = true) {
   app.innerHTML = `${kop && S ? `<div class="kop"><span>${esc(S.team)}</span><span>${S.step.qid && S.step.qid < 99 ? `Vraag ${S.step.qid} van 23` : ''}</span></div>` : ''}<main>${body}</main><div class="voet">${confetti(th, conf, (S?.idx || 0) + 3)}${logo(th)}</div>`;
 }
 function joinScreen(msg = '') {
-  shell('b', `<h1>De grote <span style="white-space:nowrap">VVD-quiz</span> van 2026.</h1><form id="join" class="velden"><label><span>Hoe heet jullie team?</span><input name="n" maxlength="24" autocomplete="off" required placeholder="Teamnaam" enterkeyhint="go"></label><p class="fout" role="alert">${esc(msg)}</p><button class="knop">Doe mee</button></form><p>Eén telefoon per team is genoeg.</p>`, 8, false);
+  shell('b', `<h1>De grote <span style="white-space:nowrap">VVD-quiz</span> van 2026.</h1><form id="join" class="velden"><label><span>Hoe heet jullie team?</span><input name="n" maxlength="24" autocomplete="off" required placeholder="Teamnaam" enterkeyhint="go"></label><fieldset id="leden" class="leden" hidden></fieldset><p class="fout" role="alert">${esc(msg)}</p><button class="knop">Doe mee</button></form><p>Eén telefoon per team is genoeg.</p>`, 8, false);
+  gekozen = new Set(); kies(); haalMensen();
   $('#join').onsubmit = async e => {
-    e.preventDefault(); const b = $('button', e.target), f = $('.fout'); b.disabled = true; f.textContent = '';
-    try { const r = await rpc('quiz_join', { p_name: e.target.n.value }); if (r.error) f.textContent = r.error; else { token = r.token; store.set('quiz-token', token); rev = 0; await poll(); } }
+    e.preventDefault(); const b = $('.knop', e.target), f = $('.fout'); b.disabled = true; f.textContent = '';
+    try { const r = await rpc('quiz_join', { p_name: e.target.n.value, ...(gekozen.size && { p_people: [...gekozen] }) }); if (r.error) { f.textContent = r.error; haalMensen(); } else { P = await mensen() || P; token = r.token; store.set('quiz-token', token); rev = 0; await poll(); } }
     catch { f.textContent = 'Aanmelden lukt nu niet. Controleer je internet en probeer het opnieuw.'; }
     b.disabled = false;
   };
 }
 function render() {
   const s = S.step, th = s.theme;
-  if (s.kind === 'lobby') return shell(th, `<h1>Jullie doen mee!</h1><p style="font-size:22px">${esc(S.team)} staat klaar. De quiz start zodra de quizmaster doorklikt.</p><ul class="regels">${['Speel samen op deze telefoon', 'Je antwoord wordt vanzelf opgeslagen', 'Na elke ronde zie je de antwoorden', 'Opzoeken is vals spelen'].map(t => `<li><img src="/img/pijl-witoranje.png" alt="">${t}</li>`).join('')}</ul>`, 9);
+  if (s.kind !== 'lobby') leden = null;
+  if (leden) return;
+  if (s.kind === 'lobby') { const e = eigen(); shell(th, `<h1>Jullie doen mee!</h1>${e.length ? dansers(e) : ''}${P.length ? `<button class="tekstknop" id="wie">${e.length ? 'Teamleden wijzigen' : 'Kies jullie teamleden'}</button>` : ''}<p style="font-size:22px">${esc(S.team)} staat klaar. De quiz start zodra de quizmaster doorklikt.</p><ul class="regels">${['Speel samen op deze telefoon', 'Je antwoord wordt vanzelf opgeslagen', 'Na elke ronde zie je de antwoorden', 'Opzoeken is vals spelen'].map(t => `<li><img src="/img/pijl-witoranje.png" alt="">${t}</li>`).join('')}</ul>`, 9); if ($('#wie')) $('#wie').onclick = ledenScherm; if (!P.length) haalMensen(); return; }
   if (s.kind === 'round') return shell(th, `${pijl(th, s.n, 'groot')}<h1>${esc(s.title).replace(': ', ':<br>')}</h1><p class="pt" style="font-size:20px">${esc(s.info)}</p>`, 9);
   if (s.kind === 'wait') return shell(th, `<h1>Tijd is om.</h1><p style="font-size:22px">Ronde ${s.n} zit erop. We gaan de antwoorden bekijken.</p>`, 9);
   if (s.kind === 'stand') return shell(th, `<h2>${esc(s.title)}</h2>${standHtml(S.standings, S.me)}`, 7);
-  if (s.kind === 'final') { const w = S.standings.filter(t => t.rank === 1), ik = w.some(t => t.id === S.me); return shell(th, `<h1>${ik ? 'Hoera, jullie winnen!' : 'Hoera, we hebben winnaars!'}</h1>${standHtml(S.standings, S.me, true)}<p style="font-size:21px">Bedankt voor een mooi jaar. Proost!</p>`, 14); }
+  if (s.kind === 'final') { const w = S.standings.filter(t => t.rank === 1), ik = w.some(t => t.id === S.me), d = P.filter(p => w.some(t => t.id === p.team)); if (!P.length) haalMensen(); return shell(th, `<h1>${ik ? 'Hoera, jullie winnen!' : 'Hoera, we hebben winnaars!'}</h1>${d.length ? dansers(d) : ''}${standHtml(S.standings, S.me, true)}<p style="font-size:21px">Bedankt voor een mooi jaar. Proost!</p>`, 14); }
   const head = `<div class="vraag">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${esc(s.q.title)}</h2></div>`;
   if (s.kind === 'a') {
     const n = S.points, mine = (S.mine || []).filter(Boolean), list = s.q.type === 'list';

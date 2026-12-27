@@ -1,7 +1,8 @@
 import { rpc, esc, $, pijl, logo, confetti, punten, PT } from './common.js';
 import qrcode from './qrcode.mjs';
+import { dansers, mensen } from './poppetje.js';
 const doek = $('#doek');
-let S = null, rev = 0, fails = 0, end = null, bezig = false, namen = '';
+let S = null, rev = 0, fails = 0, end = null, bezig = false, namen = '', P = [];
 const schaal = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); doek.style.transform = `scale(${k}) translate(-50%,-50%)`; };
 addEventListener('resize', schaal); schaal();
 
@@ -21,6 +22,11 @@ async function poll() {
   bezig = false;
 }
 setInterval(poll, 1000); poll();
+async function haalMensen() {
+  const r = await mensen(); if (!r || JSON.stringify(r) === JSON.stringify(P)) return;
+  P = r; if (['lobby', 'final'].includes(S?.step.kind)) { namen = ''; teken(); bij(); }
+}
+setInterval(() => ['lobby', 'final'].includes(S?.step.kind) && haalMensen(), 3000); haalMensen();
 
 const kaart = (h, c = '', d = 0) => `<div class="kaart pop ${c}" style="animation-delay:${d * .12}s">${h}</div>`;
 const foto = (img, cap, d) => `<figure class="pop" style="animation-delay:${d * .12}s"><img src="/img/${img}.jpg" alt=""><figcaption>${cap}</figcaption></figure>`;
@@ -64,6 +70,11 @@ function stand(l, final) {
   const max = final ? 7 : 8, k = Math.ceil(l.length / max), rijen = Math.ceil(l.length / Math.min(k, 3));
   return `<ol class="stand ${k > 1 ? 'dicht' : ''}" style="grid-template-rows:repeat(${rijen},auto);grid-template-columns:repeat(${Math.ceil(l.length / rijen)},minmax(0,1fr))">${l.map((t, i) => `<li class="pop ${final && t.rank === 1 ? 'top' : ''}" style="animation-delay:${i * .08}s"><b>${t.rank}</b><span>${esc(t.name)}${final && t.dist != null ? `<small>${t.dist} ernaast bij gelijkspel</small>` : ''}</span><strong>${t.points}</strong></li>`).join('')}</ol>`;
 }
+function finale() {
+  const w = S.standings.filter(t => t.rank === 1).map(t => t.id), d = P.filter(p => w.includes(p.team));
+  if (!d.length) return `<div class="mid">${stand(S.standings, true)}</div>`;
+  return `<div class="mid"><div class="finale" style="--w:${d.length < 4 ? 230 : d.length < 9 ? 150 : 100}px">${stand(S.standings, true)}${dansers(d)}</div></div>`;
+}
 function teken() {
   const s = S.step, th = s.theme, zaad = S.idx + 3;
   document.body.classList.remove('o', 'b', 'w'); document.body.classList.add(th);
@@ -71,11 +82,12 @@ function teken() {
   let h;
   if (s.kind === 'lobby') {
     const q = qrcode(0, 'M'); q.addData(location.origin); q.make();
-    h = `<div class="lob"><div><h1>De grote<br>VVD-quiz<br>van 2026.</h1><p>Scan de code of ga naar<strong>${esc(location.host)}</strong></p></div><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div></div><div class="onder"><div class="namen" id="namen"></div>${logo(th)}</div>`;
+    const dans = P.some(p => p.team);
+    h = `<div class="lob ${dans ? 'klein2' : ''}"><div><h1>De grote<br>VVD-quiz<br>van 2026.</h1><p>Scan de code of ga naar<strong>${esc(location.host)}</strong></p></div><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div></div><div class="onder ${dans ? 'dans' : ''}"><div class="${dans ? 'vloer' : 'namen'}" id="namen"></div>${logo(th)}</div>`;
   } else if (s.kind === 'round') h = `<div class="ronde"><div><h1>${esc(s.title).replace(': ', ':<br>')}</h1><p class="pt">${esc(s.info)}</p></div>${pijl(th, s.n, 'groot')}</div>${onder('', 12)}`;
   else if (s.kind === 'wait') h = `<div class="mid"><h1>Tijd is om.</h1><p class="sub2">We bekijken de antwoorden van ronde ${s.n}.</p></div>${onder('', 14)}`;
   else if (s.kind === 'stand') h = `<h2 class="kort">${esc(s.title)}</h2><div class="mid">${stand(S.standings)}</div>${onder()}`;
-  else if (s.kind === 'final') h = `<h2 class="kort">${esc(s.title)}</h2><div class="mid">${stand(S.standings, true)}</div>${onder('<p class="teller">Bedankt voor een mooi jaar. Proost!</p>', 12)}`;
+  else if (s.kind === 'final') h = `<h2 class="kort">${esc(s.title)}</h2>${finale()}${onder('<p class="teller">Bedankt voor een mooi jaar. Proost!</p>', 12)}`;
   else {
     const kop = `<div class="kop2">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${esc(s.q.title)}</h2></div>`;
     h = s.kind === 'q' ? `${kop}<div class="mid">${vraag(s)}</div>${onder(`<p class="pt">${PT(s.q)}</p><p class="teller" id="teller"></p>`, 7)}` : `${kop}<div class="mid">${antwoord(s)}</div>${onder()}`;
@@ -85,7 +97,13 @@ function teken() {
 function bij() {
   const t = $('#teller'); if (t) t.textContent = S.teams && !(S.step.q.type === 'list' && !S.sub) ? `${S.done} van ${S.teams} teams` : '';
   const n = $('#namen'), k = JSON.stringify(S.names);
-  if (n && k !== namen) { namen = k; n.classList.toggle('veel', S.names.length > 7); n.innerHTML = S.names.length ? S.names.map(x => `<span class="pop">${esc(x)}</span>`).join('') : '<p>Eén telefoon per team. Wie is er als eerste?</p>'; }
+  if (n && k !== namen && n.className === 'vloer') {
+    namen = k;
+    // Breedte per poppetje: alles moet links van het logo passen
+    const vakken = S.names.map(x => Math.max(1, P.filter(p => p.tname === x).length)), tot = vakken.reduce((a, b) => a + b, 0);
+    n.style.setProperty('--w', Math.min(150, (1450 - 36 * (vakken.length - 1) - 14 * (tot - vakken.length)) / tot) + 'px');
+    n.innerHTML = S.names.map(x => { const d = P.filter(p => p.tname === x); return `<section style="width:${d.length ? 'auto' : 'var(--w)'}">${d.length ? dansers(d) : ''}<b>${esc(x)}</b></section>`; }).join('');
+  } else if (n && k !== namen) { namen = k; n.classList.toggle('veel', S.names.length > 7); n.innerHTML = S.names.length ? S.names.map(x => `<span class="pop">${esc(x)}</span>`).join('') : '<p>Eén telefoon per team. Wie is er als eerste?</p>'; }
 }
 function tik() {
   const k = $('#klok'); if (!k || end == null) return;
