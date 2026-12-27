@@ -246,7 +246,7 @@ dialog h3{position:sticky;top:-26px;z-index:2;margin:-26px -26px 6px;padding:26p
 
 /* emoji sturen naar een ander team of het grote scherm */
 .stuur{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:66px;margin-top:18px;padding:0 14px;font-size:22px;line-height:1;white-space:nowrap;background:#fff;color:var(--blauw);border:3px solid var(--blauw);box-shadow:5px 5px 0 var(--blauw);--pop:#0a2cca;transition:transform .12s,box-shadow .12s}
-.b .stuur{box-shadow:5px 5px 0 var(--oranje)}.w .stuur{background:var(--oranje);color:#fff}.stuur:active{transform:translate(3px,3px);box-shadow:none}.stuur[hidden]{display:none}
+.b .stuur{border-color:#fff;box-shadow:5px 5px 0 var(--oranje)}.w .stuur{background:var(--oranje);border-color:var(--oranje);color:#fff}.stuur:active{transform:translate(3px,3px);box-shadow:none}.stuur[hidden]{display:none}
 .kopjes{display:flex;align-items:center;flex:none}.kopje{display:block;width:37px;height:45px;font-family:Aeonik,Arial,sans-serif;font-weight:700}.kopje+.kopje{margin-left:2px}
 #groet{width:min(480px,94vw);max-width:none;--pop:#0a2cca}#groet .vak>p{margin:10px 0 6px}
 .doelen{display:flex;flex-wrap:wrap;gap:8px}.doelen button{min-height:46px;padding:8px 14px;font-size:18px;background:var(--licht);color:var(--blauw);overflow-wrap:anywhere;text-align:left}
