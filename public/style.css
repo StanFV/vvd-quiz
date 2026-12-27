@@ -278,3 +278,11 @@ dialog h3{position:sticky;top:-26px;z-index:2;margin:-26px -26px 6px;padding:26p
 .stuur[aria-disabled=true]{cursor:default}
 .opweg{position:fixed;left:0;right:0;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 60px);z-index:3;pointer-events:none;display:flex;justify-content:center;--pop:#0a2cca;animation:opweg 1.4s cubic-bezier(.3,.7,.5,1) both}.opweg .pop3{width:120px}
 @keyframes opweg{from{transform:translateY(60%) scale(.3);opacity:0}25%{transform:none;opacity:1}60%{transform:translateY(-20px);opacity:1}to{transform:translateY(-75vh) scale(.5);opacity:0}}
+
+/* opdrachten */
+.duo.drie{grid-template-columns:1fr}
+.podium .spel{padding-left:1.3em;display:grid;gap:14px;font-size:24px;line-height:1.25}.podium .spel small{font-size:18px}
+.o .balk i,.o .balk2 i{background:#fff}
+
+/* citaat bij een vraag */
+.citaat{margin:0;background:var(--kaart);color:var(--kfg);box-shadow:6px 6px 0 var(--sch);padding:20px 24px;font-size:26px;line-height:1.2}.citaat cite{display:block;font-style:normal;font-size:18px;margin-top:10px}

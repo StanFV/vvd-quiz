@@ -32,7 +32,15 @@ export function confetti(th, n, seed = 1) {
   return `<div class="confetti" aria-hidden="true">${o}</div>`;
 }
 export const punten = n => n === 1 ? '1 punt' : `${n} punten`;
-export const PT = q => ({ hint: 'Eén keer raden per hint', list: '3 punten voor het beste team', numbers: '1 punt per goed aantal', match: '1 punt per goede plaats', tf: '1 punt per stelling' }[q.type] || (q.type === 'closest' ? 'Wie het dichtstbij zit, wint' : punten(q.max)));
+export const PT = q => q.punten || ({ hint: 'Eén keer raden per hint', list: '3 punten voor het beste team', numbers: '1 punt per goed aantal', match: '1 punt per goede plaats', tf: '1 punt per stelling' }[q.type] || (q.type === 'closest' ? 'Wie het dichtstbij zit, wint' : punten(q.max)));
+
+// Opdrachten hebben geen vraagnummer, daar staat een uitroepteken in de pijl
+export const isOpdracht = s => ['opdracht', 'raden'].includes(s.q?.type);
+export const nummer = s => isOpdracht(s) ? '!' : s.qid === 99 ? '=' : s.nr ?? s.qid;
+// Klok die aftelt. data-duur is het aantal seconden, data-eind wat er staat als de tijd op is
+export const klokStand = (k, end) => { const d = +k.dataset.duur || 60, r = Math.max(0, (end - Date.now()) / 1000); return { r, d, tekst: r > 0 ? Math.min(d, Math.ceil(r)) : k.dataset.eind || 'Stop!', breed: Math.min(100, r / d * 100) + '%' }; };
+// Welke klok hoort bij dit moment van een opdracht?
+export const klokData = b => ({ bezig: 'data-duur="90"', zin: 'data-duur="60"', wijs: 'data-duur="3" data-eind="Wijs!"' }[b?.fase]);
 
 // Het goede antwoord, voor spelers en quizmaster. hits kleurt per onderdeel goed of fout.
 export function answerHtml(step, hits, mine) {
@@ -47,4 +55,5 @@ export function standHtml(list, me, final, dicht = []) {
   return `<ol class="stand">${list.map(t => `<li class="${t.id === me ? 'ik' : ''} ${final && t.rank === 1 && !dicht.includes(1) ? 'top' : ''} ${dicht.includes(t.rank) ? 'dicht' : ''}"><b>${t.rank}</b><span>${esc(t.name)}${final && t.dist != null ? `<small>${t.dist} ernaast bij de gelijkspelvraag</small>` : ''}${dicht.includes(t.rank) ? '<small>Nog geheim</small>' : ''}</span><strong>${t.points}</strong></li>`).join('')}</ol>`;
 }
 // Beeld bij de vraag (zonder invulvelden)
-export const beeld = q => (q.emoji ? `<p class="emoji pop">${q.emoji}</p>` : '') + (q.big ? `<p class="big pop">${esc(q.big)}</p>` : '') + (q.img ? `<img class="beeld pop" src="/img/${q.img}.jpg" alt="Uitsnede van een overhemd met bloemetjes">` : '') + (q.note ? `<p class="note">${esc(q.note)}</p>` : '');
+export const citaat = q => q.citaat ? `<blockquote class="citaat"><p>“${esc(q.citaat)}”</p><cite>${esc(q.wie)}</cite></blockquote>` : '';
+export const beeld = q => citaat(q) + (q.emoji ? `<p class="emoji pop">${q.emoji}</p>` : '') + (q.big ? `<p class="big pop">${esc(q.big)}</p>` : '') + (q.img ? `<img class="beeld pop" src="/img/${q.img}.jpg" alt="Uitsnede van een overhemd met bloemetjes">` : '') + (q.note ? `<p class="note">${esc(q.note)}</p>` : '');

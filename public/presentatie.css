@@ -98,3 +98,20 @@ body.w #vol,body.w #geluid{background:var(--blauw);color:#fff}
 @keyframes groei{from{transform:scale(0)}}@keyframes krimp{to{transform:scale(0)}}
 /* de confetti maakt even plaats */
 #doek .confetti{transition:opacity .3s}.groeten #doek .onder .confetti{opacity:0}
+
+/* opdrachten */
+.spel{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:32px 40px}.spel .kaart{display:flex;gap:28px;align-items:flex-start;font-size:48px;min-height:200px}.spel .kaart>b{color:var(--oranje);font-size:84px;line-height:.9}
+.klokrij{display:flex;align-items:center;gap:44px}.klokrij .balk2{flex:1}.klok3{font-size:190px;line-height:.9;letter-spacing:-.04em;min-width:260px;white-space:nowrap}
+.klok2.wijs{text-align:center}
+.raster.schand .kaart{min-height:260px}.schand b{color:var(--oranje);font-size:44px}.schand p{font-size:54px;line-height:1.06;margin-top:14px}
+#doek .vier .kaart{padding:22px 32px;min-height:0;font-size:46px}.vier em{display:block;font-style:normal;font-size:33px;line-height:1.2;margin-top:10px}
+.gokken{display:grid;gap:26px 32px}#doek .gokken .kaart{padding:20px 30px;display:grid;gap:6px;align-content:start}.gokken b{font-size:38px;overflow-wrap:anywhere}.gokken strong{font-size:52px;line-height:1.05}.gokken em{font-style:normal;font-size:33px;line-height:1.15}
+#doek .gokken.veel .kaart{padding:12px 20px}.gokken.veel b{font-size:26px}.gokken.veel strong{font-size:32px}.gokken.veel em{font-size:22px}
+.gokken.score strong{font-size:84px}.gokken.score b{font-size:50px}
+.o #doek .balk2 i{background:#fff}.o .laatste{color:#fff}
+
+/* citaat en videofragment */
+#doek .citaat{padding:36px 48px;font-size:72px;line-height:1.08;box-shadow:14px 14px 0 var(--sch);text-wrap:balance}#doek .citaat cite{font-size:42px;margin-top:20px}#doek .citaat:not(:only-child){font-size:50px;padding:26px 40px}#doek .citaat:not(:only-child) cite{font-size:34px;margin-top:12px}#doek .citaat+.raster .kaart{min-height:150px}
+.w #doek .citaat{background:var(--blauw);color:#fff}
+.film{flex:1;min-height:0;display:flex;justify-content:center}.film iframe{height:100%;aspect-ratio:16/9;border:0;background:#000;box-shadow:14px 14px 0 var(--sch)}
+body:has(.film) #groeten{visibility:hidden}
