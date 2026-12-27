@@ -1,4 +1,4 @@
-import { rpc, esc, $, $$, store, pijl, logo, confetti, punten, PT, answerHtml, standHtml, beeld } from './common.js';
+import { rpc, esc, $, $$, store, pijl, logo, confetti, punten, PT, answerHtml, standHtml } from './common.js';
 import { poppetje, dansers, voornaam, mensen } from './poppetje.js';
 const app = $('#app');
 const m = location.hash.match(/^#t=([0-9a-f-]{36})$/);
@@ -92,7 +92,7 @@ function ledenScherm() {
 function shell(th, body, conf = 6, kop = true) {
   document.body.className = th;
   $('meta[name=theme-color]').content = { o: '#ff6400', b: '#0a2cca', w: '#ffffff' }[th];
-  app.innerHTML = `${kop && S ? `<div class="kop"><span>${esc(S.team)}</span><span>${S.step.qid && S.step.qid < 99 ? `Vraag ${S.step.qid} van 23` : ''}</span></div>` : ''}<main>${body}</main><div class="voet">${confetti(th, conf, (S?.idx || 0) + 3)}${logo(th)}</div>`;
+  app.innerHTML = `${kop && S ? `<div class="kop"><span>${esc(S.team)}</span><span>${S.step.qid && S.step.qid < 99 ? `${S.step.qid} van 23` : ''}</span></div>` : ''}<main>${body}</main><div class="voet">${confetti(th, conf, (S?.idx || 0) + 3)}${logo(th)}</div>`;
 }
 function joinScreen(msg = '') {
   shell('b', `<h1>De grote <span style="white-space:nowrap">VVD-quiz</span> van 2026.</h1><form id="join" class="velden"><label><span>Hoe heet jullie team?</span><input name="n" maxlength="24" autocomplete="off" required placeholder="Teamnaam" enterkeyhint="go"></label><fieldset id="leden" class="leden" hidden></fieldset><p class="fout" role="alert">${esc(msg)}</p><button class="knop">Doe mee</button></form><p>Eén telefoon per team is genoeg.</p>`, 8, false);
@@ -108,12 +108,12 @@ function render() {
   const s = S.step, th = s.theme;
   if (s.kind !== 'lobby') leden = null;
   if (leden) return;
-  if (s.kind === 'lobby') { const e = eigen(); shell(th, `<h1>Jullie doen mee!</h1>${e.length ? dansers(e) : ''}${P.length ? `<button class="tekstknop" id="wie">${e.length ? 'Teamleden wijzigen' : 'Kies jullie teamleden'}</button>` : ''}<p style="font-size:22px">${esc(S.team)} staat klaar. De quiz start zodra de quizmaster doorklikt.</p><ul class="regels">${['Speel samen op deze telefoon', 'Je antwoord wordt vanzelf opgeslagen', 'Na elke ronde zie je de antwoorden', 'Opzoeken is vals spelen'].map(t => `<li><img src="/img/pijl-witoranje.png" alt="">${t}</li>`).join('')}</ul>`, 9); if ($('#wie')) $('#wie').onclick = ledenScherm; if (!P.length) haalMensen(); return; }
+  if (s.kind === 'lobby') { const e = eigen(); shell(th, `<h1>Jullie doen mee!</h1>${e.length ? dansers(e) : ''}${P.length ? `<button class="tekstknop" id="wie">${e.length ? 'Teamleden wijzigen' : 'Kies jullie teamleden'}</button>` : ''}<p style="font-size:22px">${esc(S.team)} staat klaar. De quiz start zodra de quizmaster doorklikt.</p><ul class="regels">${['De vragen staan op het grote scherm', 'Vul samen in op deze telefoon', 'Je antwoord wordt vanzelf opgeslagen', 'Na elke ronde zie je de antwoorden', 'Opzoeken is vals spelen'].map(t => `<li><img src="/img/pijl-witoranje.png" alt="">${t}</li>`).join('')}</ul>`, 9); if ($('#wie')) $('#wie').onclick = ledenScherm; if (!P.length) haalMensen(); return; }
   if (s.kind === 'round') return shell(th, `${pijl(th, s.n, 'groot')}<h1>${esc(s.title).replace(': ', ':<br>')}</h1><p class="pt" style="font-size:20px">${esc(s.info)}</p>`, 9);
   if (s.kind === 'wait') return shell(th, `<h1>Tijd is om.</h1><p style="font-size:22px">Ronde ${s.n} zit erop. We gaan de antwoorden bekijken.</p>`, 9);
   if (s.kind === 'stand') return shell(th, `<h2>${esc(s.title)}</h2>${standHtml(S.standings, S.me)}`, 7);
   if (s.kind === 'final') { const w = S.standings.filter(t => t.rank === 1), ik = w.some(t => t.id === S.me), d = P.filter(p => w.some(t => t.id === p.team)); if (!P.length) haalMensen(); return shell(th, `<h1>${ik ? 'Hoera, jullie winnen!' : 'Hoera, we hebben winnaars!'}</h1>${d.length ? dansers(d) : ''}${standHtml(S.standings, S.me, true)}<p style="font-size:21px">Bedankt voor een mooi jaar. Proost!</p>`, 14); }
-  const head = `<div class="vraag">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${esc(s.q.title)}</h2></div>`;
+  const head = `<div class="vraag kort">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${s.qid === 99 ? 'Gelijkspel' : 'Vraag ' + s.qid}</h2></div>`;
   if (s.kind === 'a') {
     const n = S.points, mine = (S.mine || []).filter(Boolean), list = s.q.type === 'list';
     const own = list ? `Jullie hadden ${S.cnt} ${S.cnt === 1 ? 'kern' : 'kernen'} goed` : !mine.length ? 'Jullie hebben niets ingevuld' : s.q.type === 'hint' ? S.mine.map((x, i) => x && `Hint ${i + 1}: ${esc(x)}`).filter(Boolean).join('<br>') : (s.ans.length === 1 || s.qid === 4) ? 'Jullie antwoord: ' + mine.map(esc).join(' en ') : '';
@@ -124,32 +124,32 @@ function render() {
 }
 function question(s, th, head) {
   const q = s.q, id = s.qid, v = () => draft[id] || [], open = !S.locked;
-  let b = head + `<p class="pt">${PT(q)}</p>` + beeld(q);
+  // De vraag zelf staat bewust alleen op het grote scherm.
+  let b = head + `<p class="note">Kijk voor de vraag op het grote scherm.</p><p class="pt">${PT(q)}</p>`;
   const set = (i, x, n) => { const a = Array.from({ length: n }, (_, k) => v()[k] ?? ''); a[i] = x; change(id, a); };
   const n = q.fields?.length || 1;
   if (!open) return shell(th, b + '<p class="kaart">Deze vraag is al besproken.</p>', 5);
   if (q.type === 'text' || q.type === 'closest') {
     b += `<div class="velden">${q.fields.map((f, i) => {
-      const inp = `<input data-i="${i}" ${q.numeric ? 'inputmode="numeric"' : ''} maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(v()[i])}" placeholder="Jullie antwoord" aria-label="${esc(n > 1 ? 'Antwoord ' + f : f)}">`;
-      if (q.imgs) return `<div class="veld metbeeld breed"><img src="/img/${q.imgs[i]}.jpg" alt="Poster ${f} met afgeplakte foto’s"><div class="veld"><span>${f}</span>${inp}</div></div>`;
-      if (q.emojis) return `<div class="veld metemoji"><span class="e">${f}. ${q.emojis[i]}</span>${inp}</div>`;
-      return `<label><span>${esc(f)}</span>${inp}</label>`; }).join('')}</div>`;
+      const naam = n === 1 ? 'Jullie antwoord' : f.length === 1 ? f : `Antwoord ${i + 1}`;
+      return `<label><span>${naam}</span><input data-i="${i}" ${q.numeric ? 'inputmode="numeric"' : ''} maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(v()[i])}" placeholder="Typ hier"></label>`;
+    }).join('')}</div>`;
   } else if (q.type === 'choice') {
     b += `<div class="keuzes">${q.options.map(o => `<button class="keuze" data-o="${esc(o)}" aria-pressed="${v()[0] === o}">${esc(o)}</button>`).join('')}</div>`;
   } else if (q.type === 'tf') {
-    b += `<div class="keuzes">${q.fields.map((f, i) => `<div class="kaart"><p>${'ABCD'[i]}. ${esc(f)}</p><div class="duo">${q.options.map(o => `<button class="keuze" data-i="${i}" data-o="${o}" aria-pressed="${v()[i] === o}">${o}</button>`).join('')}</div></div>`).join('')}</div>`;
+    b += `<div class="keuzes">${q.fields.map((f, i) => `<div class="kaart"><p>Stelling ${'ABCD'[i]}</p><div class="duo" role="group" aria-label="Stelling ${'ABCD'[i]}">${q.options.map(o => `<button class="keuze" data-i="${i}" data-o="${o}" aria-pressed="${v()[i] === o}">${o}</button>`).join('')}</div></div>`).join('')}</div>`;
   } else if (q.type === 'match') {
-    b += `<div class="velden">${q.fields.map((f, i) => `<div class="veld metbeeld"><img src="/img/${q.imgs[i]}.jpg" alt="Foto van ${f}"><label><span>${f} woont in</span><select data-i="${i}"><option value="">Kies een plaats</option>${q.options.map(o => `<option ${v()[i] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label></div>`).join('')}</div>`;
+    b += `<div class="velden">${q.fields.map((f, i) => `<label><span>${'ABCD'[i]}. ${esc(f)}</span><select data-i="${i}"><option value="">Kies een plaats</option>${q.options.map(o => `<option ${v()[i] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`).join('')}</div>`;
   } else if (q.type === 'numbers') {
     b += `<p class="kaart" id="rest"></p><div class="velden" style="gap:11px">${q.fields.map((f, i) => `<div class="getal"><span>${esc(f)}</span><div class="stap"><button data-i="${i}" data-d="-1" aria-label="${esc(f)} één minder">−</button><b data-n="${i}"></b><button data-i="${i}" data-d="1" aria-label="${esc(f)} één meer">+</button></div></div>`).join('')}</div>`;
   } else if (q.type === 'hint') {
-    b += q.hints.map((h, i) => `<div class="kaart hint"><small>Hint ${i + 1}<em>${punten(3 - i)}</em></small><p>${esc(h)}</p></div>`).join('');
+    b += `<div class="kaart hint"><p>Hint ${S.sub + 1} van 3</p></div>`;
     const m = S.mine || [], vast = m[S.sub];
     b += m.map((x, i) => x && i < S.sub ? `<p class="note">Bij hint ${i + 1} dachten jullie: ${esc(x)}</p>` : '').join('');
     b += vast ? `<div class="kaart">Jullie gok bij hint ${S.sub + 1}: ${esc(vast)}</div>${S.sub < 2 ? '<p class="note">Twijfel je? Bij de volgende hint mag je nog een keer.</p>' : ''}` : `<form id="raad" class="velden"><label><span>Wie is het?</span><input name="g" maxlength="80" autocomplete="off" placeholder="Jullie antwoord" value="${esc($('#raad input')?.value || '')}"></label><button class="knop">Raad nu voor ${punten(3 - S.sub)}</button><p class="fout" role="alert"></p></form>`;
   } else if (q.type === 'list') {
     b += S.sub === 0 ? '<p class="kaart" style="font-size:22px">Houd je duimen klaar. De klok start zo.</p>'
-      : `<div><p class="klok" id="klok" role="timer"></p><div class="balk"><i id="balk"></i></div></div><form id="lijst" class="rij"><input name="k" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Typ een kern" aria-label="Kern" enterkeyhint="send"><button class="knop">Voeg toe</button></form><div class="chips" id="chips"></div>`;
+      : `<div><p class="klok" id="klok" role="timer"></p><div class="balk"><i id="balk"></i></div></div><form id="lijst" class="rij"><input name="k" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Typ hier" aria-label="Antwoord" enterkeyhint="send"><button class="knop">Voeg toe</button></form><div class="chips" id="chips"></div>`;
   }
   b += '<p class="status" id="status" role="status"></p>';
   shell(th, b, 5);

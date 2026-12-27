@@ -37,7 +37,7 @@ button{cursor:pointer;border:0;touch-action:manipulation}
 .kop span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kop span:last-child{flex:none}
 main{flex:1;display:flex;flex-direction:column;gap:20px}
-.vraag{display:flex;gap:14px;align-items:flex-start}
+.vraag{display:flex;gap:14px;align-items:flex-start}.vraag.kort{align-items:center}
 .pt{align-self:flex-start;background:var(--kaart);color:var(--kfg);padding:7px 13px;font-size:16px}
 .emoji{font-size:76px;line-height:1.1;text-align:center}
 .big{font-size:72px;line-height:1;text-align:center;letter-spacing:-.03em}
