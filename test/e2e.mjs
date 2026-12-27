@@ -2,9 +2,9 @@ import {chromium} from 'playwright';
 import fs from 'fs';fs.mkdirSync('s',{recursive:true});
 const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--no-sandbox']});const U='http://localhost:4173',CODE='test';
 const errs=[];const mk=async(w,h,mob)=>{const c=await b.newContext({viewport:{width:w,height:h},isMobile:mob,hasTouch:mob,deviceScaleFactor:1});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));return p};
-const M=await mk(1440,860,false),A=await mk(390,780,true),B=await mk(390,780,true);
+const M=await mk(1440,860,false),A=await mk(390,780,true),B=await mk(390,780,true),P=await mk(1920,1080,false);await P.goto(U+'/presentatie');
 await M.goto(U+'/quizmaster');await M.fill('input','fout');await M.click('.knop');await M.waitForSelector('.fout:not(:empty)');await M.fill('input',CODE);await M.click('.knop');await M.waitForSelector('.qr svg');
-let i=0;const shot=async(n)=>{await A.waitForTimeout(500);await Promise.all([M.screenshot({path:`s/m${n}.png`}),A.screenshot({path:`s/a${n}.png`,fullPage:true})])};
+let i=0;const shot=async(n)=>{await A.waitForTimeout(500);await Promise.all([M.screenshot({path:`s/m${n}.png`}),P.screenshot({path:`s/p${n}.png`}),A.screenshot({path:`s/a${n}.png`,fullPage:true})])};
 await A.goto(U);await A.screenshot({path:'s/join.png'});for(const [p,n] of [[A,'Team Oranje'],[B,'De Kalkovens']]){if(p===B)await p.goto(U);await p.fill('input',n);await p.click('.knop');await p.waitForSelector('text=Jullie doen mee')}
 await M.waitForTimeout(1500);await shot('00');
 let label='',lat=[];
@@ -19,6 +19,7 @@ for(let n=1;n<90;n++){
  if(type==='num'){for(let j=0;j<7;j++)await A.click('[data-i="0"][data-d="1"]')}
  if(type==='hint'&&(await A.$$('.hint')).length===2){await A.fill('#raad input','Erica Terpstra');await A.click('#raad .knop');await A.waitForSelector('text=Jullie hebben geraden')}
  if(type==='list'){await A.fill('#lijst input','Slagharen');await A.press('#lijst input','Enter');await A.fill('#lijst input','lutten, Ane');await A.press('#lijst input','Enter')}
+ await P.waitForTimeout(600);const over=await P.evaluate(()=>{const d=document.querySelector('#doek'),r=[];const o=d.querySelector('.onder')?.getBoundingClientRect();for(const e of d.querySelectorAll('.mid>*,.kop2 h2,.ronde>*,.lob>*,h1,.kaart,figure,li,strong')){const b=e.getBoundingClientRect();if(b.right>1900||b.bottom>1075||(e.closest('.mid')&&(b.bottom>o.top+4||b.top<(d.querySelector('.kop2,h2')?.getBoundingClientRect().bottom||0)-4)))r.push(e.className||e.tagName)}return r});if(over.length)console.log('te groot',k,[...new Set(over)].join());
  await shot(k);
  // herladen midden in een vraag
  if(type==='choice'&&!label){label='x';await A.reload();await A.waitForSelector('.keuze[aria-pressed=true]')}

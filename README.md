@@ -1,9 +1,10 @@
 # VVD-quiz
 
-Digitale quiz met twee portalen die live met elkaar meelopen.
+Digitale quiz met drie portalen die live met elkaar meelopen.
 
 - `/` voor teams (één telefoon per team)
 - `/quizmaster` voor de quizmaster, met code
+- `/presentatie` voor het grote scherm, loopt vanzelf mee
 
 De app is statisch (map `public`) en draait op Vercel. Vragen, antwoorden en scores staan in Supabase, project `VVD-quiz`, schema `quiz`. De SQL staat in `supabase/migrations`.
 

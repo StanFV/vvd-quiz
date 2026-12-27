@@ -1,9 +1,10 @@
 # VVD-quiz
 
-Digitale quiz voor de eindejaarsborrel van de VVD-fractie Hardenberg op **dinsdag 29 december 2026**. Teams spelen op één telefoon per team, de quizmaster klikt door en alle telefoons lopen vanzelf mee. Schermteksten zijn in het Nederlands.
+Digitale quiz voor de eindejaarsborrel van de VVD-fractie Hardenberg op **dinsdag 29 december 2026**. Teams spelen op één telefoon per team, de quizmaster klikt door en alle telefoons en het grote scherm lopen vanzelf mee. Schermteksten zijn in het Nederlands.
 
 - Teams: https://vvd-quiz.vercel.app
 - Quizmaster: https://vvd-quiz.vercel.app/quizmaster (met code, vraag die aan Stan)
+- Presentatie voor de beamer: https://vvd-quiz.vercel.app/presentatie (zonder inlog)
 
 ## Let op
 
@@ -23,26 +24,29 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 |---|---|
 | `public/index.html`, `public/speler.js` | Portaal voor teams |
 | `public/quizmaster.html`, `public/quizmaster.js` | Portaal voor de quizmaster |
+| `public/presentatie.html`, `.js`, `.css` | Groot scherm. Vast doek van 1920 x 1080 dat meeschaalt |
 | `public/common.js` | Gedeeld: API-aanroep, pijl, logo, confetti, antwoorden, stand |
 | `public/style.css` | Alle opmaak |
 | `public/config.js` | Supabase-URL en publishable key |
 | `public/qrcode.mjs` | Bibliotheek qrcode-generator, niet aanpassen |
 | `supabase/migrations/001_schema.sql` | Tabellen en functies |
 | `supabase/migrations/002_vragen.sql` | Vragen, antwoorden en volgorde. **Gegenereerd** door `test/seed.py` |
+| `supabase/migrations/003_presentatie.sql` | Functie voor de presentatie |
 | `test/` | Lokale server en tests |
 
 ## Hoe het werkt
 
-Supabase-project `VVD-quiz` (ref `sopxapzhpccdmelcadxi`). Alle tabellen staan in het schema `quiz`, dat niet via de API bereikbaar is. De app gebruikt alleen vier functies in `public`, aangeroepen met `rpc()` uit `common.js`:
+Supabase-project `VVD-quiz` (ref `sopxapzhpccdmelcadxi`). Alle tabellen staan in het schema `quiz`, dat niet via de API bereikbaar is. De app gebruikt alleen vijf functies in `public`, aangeroepen met `rpc()` uit `common.js`:
 
 - `quiz_join(p_name)` meldt een team aan en geeft een geheim token terug (bewaard in localStorage)
 - `quiz_player(p_token, p_rev)` geeft het huidige scherm voor dat team
 - `quiz_answer(p_token, p_qid, p_value)` slaat een antwoord op en kijkt het meteen na
 - `quiz_master(p_code, p_action, p_arg)` met acties `state`, `next`, `prev`, `goto`, `points`, `remove`, `reset`
+- `quiz_screen(p_rev)` geeft het scherm voor de presentatie. Openbaar en zonder token, dus zet hier nooit iets in wat spelers nog niet mogen zien
 
-Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren zelf het token of de code. De melding daarover in de Supabase-adviezen is dus verwacht.
+Deze functies zijn bewust `security definer` en open voor `anon`. De eerste vier controleren zelf het token of de code, waar dat nodig is. De melding daarover in de Supabase-adviezen is dus verwacht.
 
-**Meelopen:** `quiz.state` heeft één rij met de huidige stap (`idx`), de substap (`sub`, voor hints en de klok) en een teller (`rev`). Telefoons vragen elke seconde de stand op. Is `rev` gelijk gebleven, dan krijgen ze een kort antwoord. Verhoog `rev` dus altijd als je `quiz.state` met de hand aanpast.
+**Meelopen:** `quiz.state` heeft één rij met de huidige stap (`idx`), de substap (`sub`, voor hints en de klok) en een teller (`rev`). Telefoons en de presentatie vragen elke seconde de stand op. Is `rev` gelijk gebleven, dan krijgen ze een kort antwoord. Verhoog `rev` dus altijd als je `quiz.state` met de hand aanpast.
 
 **Volgorde:** `quiz.steps` heeft 67 stappen: aanmelden, per ronde een titel, de vragen, "Tijd is om", de antwoorden en een tussenstand, en daarna de gelijkspelvraag (`qid` 99) en de einduitslag. De gelijkspelvraag wordt overgeslagen als er één winnaar is.
 
@@ -70,7 +74,7 @@ npm run server    # app op http://localhost:4173, quizmastercode "test"
 npm run e2e       # speelt de hele quiz met twee telefoons, met de server aan
 ```
 
-Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run load` meet de snelheid met twaalf teams.
+Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run scherm` bekijkt de presentatie met twaalf teams. `npm run load` meet de snelheid met twaalf teams.
 
 ## Iets aanpassen
 
@@ -81,7 +85,7 @@ Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pa
 2. Draai `npm run logic` en werk zo nodig de antwoorden in `test/logic.mjs` bij. Het totaal hoort 47 punten te zijn, dat controleert `seed.py`.
 3. Een push verandert **de live database niet**. Werk daar de rij in `quiz.questions` bij (`pub` en `ans`), alleen als er geen quiz loopt.
 
-**De database:** voeg een nieuwe migratie toe (`003_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+**De database:** voeg een nieuwe migratie toe (`004_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
 
 **De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
 
@@ -97,4 +101,4 @@ VVD-huisstijl, gelijk aan de presentatie van de quiz.
 - Kaarten hebben rechte hoeken en een harde schaduw, het vraagnummer staat in de VVD-pijl
 - Geen los label of kopje boven een titel
 - Geen lange gedachtestrepen in teksten en geen komma voor "en" in een opsomming
-- Het spelersportaal is gemaakt voor een smalle telefoon, het quizmasterportaal voor een laptop met beamer. Antwoorden blijven daar verborgen tot de quizmaster ze toont
+- Het spelersportaal is gemaakt voor een smalle telefoon, het quizmasterportaal voor een laptop achter de schermen (antwoorden zijn daar zichtbaar, dus niet op de beamer) en de presentatie voor een beamer in 16:9

@@ -3,7 +3,7 @@ import qrcode from './qrcode.mjs';
 const app = $('#app2'), dlg = $('#dlg');
 const h = location.hash.match(/^#code=(.+)$/);
 if (h) { store.set('quiz-code', decodeURIComponent(h[1])); history.replaceState(null, '', location.pathname); }
-let code = store.get('quiz-code'), M = null, steps = [], last = '', busy = false, fails = 0, end = null, toon = false, seq = 0;
+let code = store.get('quiz-code'), M = null, steps = [], last = '', busy = false, fails = 0, end = null, toon = store.get('quiz-toon') !== 'nee', seq = 0;
 const qr = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); };
 
 async function call(action = 'state', arg = {}) {
@@ -68,7 +68,7 @@ function antw(t, q) {
 }
 function zij() {
   const s = M.step, q = s.q, T = M.teams, open = s.kind === 'a' || toon;
-  if (!q) return `<div class="zijkop"><h3>${T.length === 1 ? '1 team' : T.length + ' teams'}</h3>${s.kind === 'lobby' || s.kind === 'final' ? '<button class="klein licht" data-reset>Quiz leegmaken</button>' : ''}</div><div>${T.map(t => { const p = M.standings.find(x => x.id === t.id); return `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${t.online ? 'Verbonden' : 'Niet verbonden'}${s.kind === 'lobby' ? '' : ', ' + punten(p?.points || 0)}</span><div class="acties"><button class="klein licht" data-link="${t.id}">Andere telefoon</button><button class="klein licht" data-weg="${t.id}">Verwijder</button></div></div>`; }).join('') || '<p>Nog geen teams. Laat ze de QR-code scannen.</p>'}</div>`;
+  if (!q) return `<div class="zijkop"><h3>${T.length === 1 ? '1 team' : T.length + ' teams'}</h3>${s.kind === 'lobby' ? '<a class="klein" href="/presentatie" target="_blank" rel="noopener">Open presentatie</a>' : ''}${s.kind === 'lobby' || s.kind === 'final' ? '<button class="klein licht" data-reset>Quiz leegmaken</button>' : ''}</div><div>${T.map(t => { const p = M.standings.find(x => x.id === t.id); return `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${t.online ? 'Verbonden' : 'Niet verbonden'}${s.kind === 'lobby' ? '' : ', ' + punten(p?.points || 0)}</span><div class="acties"><button class="klein licht" data-link="${t.id}">Andere telefoon</button><button class="klein licht" data-weg="${t.id}">Verwijder</button></div></div>`; }).join('') || '<p>Nog geen teams. Laat ze de QR-code scannen.</p>'}</div>`;
   const klaar = T.filter(t => t.value?.some(Boolean)).length;
   return `<div class="zijkop"><h3>${klaar} van ${T.length} teams ${klaar === 1 ? 'heeft' : 'hebben'} iets ingevuld</h3>${s.kind === 'q' ? `<button class="klein" data-toon>${toon ? 'Verberg antwoorden' : 'Toon antwoorden'}</button>` : ''}</div>
   ${s.kind === 'q' && toon ? `<p class="geheim">Goed antwoord: ${M.show.map(x => (x.l ? esc(x.l) + ': ' : '') + esc(x.t)).join(', ')}</p>` : ''}
@@ -96,7 +96,7 @@ function spring(i) {
 }
 app.addEventListener('click', e => {
   const d = e.target.closest('button')?.dataset; if (!d || !M) return;
-  if ('toon' in d) { toon = !toon; render(); }
+  if ('toon' in d) { toon = !toon; store.set('quiz-toon', toon ? 'ja' : 'nee'); render(); }
   else if (d.p) act('points', { team: d.p, qid: M.step.qid, points: +d.v });
   else if (d.weg) { const t = M.teams.find(x => x.id === d.weg); vraag('Team verwijderen?', `${esc(t.name)} verdwijnt met alle antwoorden. Dit kun je niet terugdraaien.`, 'Verwijder team', () => act('remove', { team: t.id })); }
   else if (d.link) { const t = M.teams.find(x => x.id === d.link); vraag('Verder op een andere telefoon', `Laat ${esc(t.name)} deze code scannen. Alle antwoorden blijven staan.<span class="qr" style="display:block;margin-top:14px;padding:0">${qr(location.origin + '/#t=' + t.token)}</span>`); }
