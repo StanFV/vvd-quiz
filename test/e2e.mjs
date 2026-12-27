@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import fs from 'fs';fs.mkdirSync('s',{recursive:true});
-const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--no-sandbox']});const U='http://localhost:4173',CODE='test';
+const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--no-sandbox']});const U=process.env.U||'http://localhost:4173',CODE='test';
 const errs=[];const mk=async(w,h,mob)=>{const c=await b.newContext({viewport:{width:w,height:h},isMobile:mob,hasTouch:mob,deviceScaleFactor:1});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));return p};
 const M=await mk(1440,860,false),A=await mk(390,780,true),B=await mk(390,780,true),P=await mk(1920,1080,false);await P.goto(U+'/presentatie');
 await M.goto(U+'/quizmaster');await M.fill('input','fout');await M.click('.knop');await M.waitForSelector('.fout:not(:empty)');await M.fill('input',CODE);await M.click('.knop');await M.waitForSelector('.qr svg');

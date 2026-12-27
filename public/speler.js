@@ -37,6 +37,8 @@ async function poll() {
     if (r.error === 'no_team') { token = null; store.set('quiz-token', null); S = null; leden = null; rev = 0; [draft, dirty, failed].forEach(o => Object.keys(o).forEach(k => delete o[k])); return joinScreen('Je team staat niet meer in de quiz. Meld je opnieuw aan.'); }
     if (r.left != null) end = Date.now() + r.left * 1000; else end = null;
     if (!r.same) {
+      // Bij een onthulling is het grote scherm eerst, de telefoon volgt
+      if (S && S.idx === r.idx && r.geheim < S.geheim) await new Promise(f => setTimeout(f, 1500));
       const nieuw = !S || S.idx !== r.idx || S.sub !== r.sub;
       if (S && S.idx !== r.idx) flush();
       const zelfde = S && JSON.stringify({ ...S, rev: 0, left: 0 }) === JSON.stringify({ ...r, rev: 0, left: 0 });
@@ -104,6 +106,20 @@ function joinScreen(msg = '') {
     b.disabled = false;
   };
 }
+// Tijdens de onthulling: wat is er nog geheim, en zit het eigen team daarbij?
+function geheim() {
+  if (!S.geheim) return '';
+  const ik = S.standings.some(t => t.id === S.me);
+  return `<div class="kaart uitslag"><b>Kijk naar het grote scherm!</b>${ik ? 'Wie staan er bovenaan?' : S.geheim === 1 ? 'Er is nog één plek over. Dat belooft wat voor jullie!' : S.aantal > 3 ? 'Jullie staan in de top 3. Maar op welke plek?' : 'Op welke plek staan jullie?'}</div>`;
+}
+// Goed of fout per vraag in de ronde die net is nagekeken
+function ronde() {
+  const l = S.ronde || []; if (!l.length) return '';
+  const uit = q => q.leeg && !q.points ? ['nee', 'Niet ingevuld'] : q.type === 'list' ? [q.points ? 'ok' : 'deels', `${q.cnt} ${q.cnt === 1 ? 'kern' : 'kernen'} goed`]
+    : q.type === 'closest' ? [q.points ? 'ok' : 'nee', q.points ? 'Het dichtstbij' : 'Niet het dichtstbij'] : !q.points ? ['nee', 'Fout'] : q.points < q.max && q.type !== 'hint' ? ['deels', `${q.points} van ${q.max} goed`] : ['ok', 'Goed'];
+  const p = l.reduce((a, q) => a + q.points, 0), m = l.reduce((a, q) => a + q.max, 0);
+  return `<h3 class="rondekop">Jullie ronde: ${p} van ${m} punten</h3><ol class="ronde1">${l.map(q => { const [c, t] = uit(q); return `<li class="${c}"><i aria-hidden="true">${{ ok: '✓', nee: '✗', deels: '~' }[c]}</i><span>Vraag ${q.qid}<small>${t}</small></span><b>${q.points ? '+' + q.points : '0'}</b></li>`; }).join('')}</ol>`;
+}
 function render() {
   const s = S.step, th = s.theme;
   if (s.kind !== 'lobby') leden = null;
@@ -111,8 +127,8 @@ function render() {
   if (s.kind === 'lobby') { const e = eigen(); shell(th, `<h1>Jullie doen mee!</h1>${e.length ? dansers(e) : ''}${P.length ? `<button class="tekstknop" id="wie">${e.length ? 'Teamleden wijzigen' : 'Kies jullie teamleden'}</button>` : ''}<p style="font-size:22px">${esc(S.team)} staat klaar. De quiz start zodra de quizmaster doorklikt.</p><ul class="regels">${['Speel samen op deze telefoon', 'Je antwoord wordt vanzelf opgeslagen', 'Na elke ronde zie je de antwoorden', 'Opzoeken is vals spelen'].map(t => `<li><img src="/img/pijl-witoranje.png" alt="">${t}</li>`).join('')}</ul>`, 9); if ($('#wie')) $('#wie').onclick = ledenScherm; if (!P.length) haalMensen(); return; }
   if (s.kind === 'round') return shell(th, `${pijl(th, s.n, 'groot')}<h1>${esc(s.title).replace(': ', ':<br>')}</h1><p class="pt" style="font-size:20px">${esc(s.info)}</p>`, 9);
   if (s.kind === 'wait') return shell(th, `<h1>Tijd is om.</h1><p style="font-size:22px">Ronde ${s.n} zit erop. We gaan de antwoorden bekijken.</p>`, 9);
-  if (s.kind === 'stand') return shell(th, `<h2>${esc(s.title)}</h2>${standHtml(S.standings, S.me)}`, 7);
-  if (s.kind === 'final') { const w = S.standings.filter(t => t.rank === 1), ik = w.some(t => t.id === S.me), d = P.filter(p => w.some(t => t.id === p.team)); if (!P.length) haalMensen(); return shell(th, `<h1>${ik ? 'Hoera, jullie winnen!' : 'Hoera, we hebben winnaars!'}</h1>${d.length ? dansers(d) : ''}${standHtml(S.standings, S.me, true)}<p style="font-size:21px">Bedankt voor een mooi jaar. Proost!</p>`, 14); }
+  if (s.kind === 'stand' || (s.kind === 'final' && S.geheim)) return shell(th, `<h2>${s.kind === 'final' ? 'De einduitslag.' : esc(s.title)}</h2>${geheim()}${S.standings.length ? standHtml(S.standings, S.me) : ''}${ronde()}`, 7);
+  if (s.kind === 'final') { const w = S.standings.filter(t => t.rank === 1), ik = w.some(t => t.id === S.me), d = P.filter(p => w.some(t => t.id === p.team)); if (!P.length) haalMensen(); return shell(th, `<h1>${ik ? 'Hoera, jullie winnen!' : 'Hoera, we hebben winnaars!'}</h1>${d.length ? dansers(d) : ''}${standHtml(S.standings, S.me, true)}${ronde()}<p style="font-size:21px">Bedankt voor een mooi jaar. Proost!</p>`, 14); }
   const head = `<div class="vraag">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${esc(s.q.title)}</h2></div>`;
   if (s.kind === 'a') {
     const n = S.points, mine = (S.mine || []).filter(Boolean), list = s.q.type === 'list';

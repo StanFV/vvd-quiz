@@ -1,6 +1,7 @@
-import { rpc, esc, $, pijl, logo, confetti, punten, PT } from './common.js';
+import { rpc, esc, $, store, pijl, logo, confetti, punten, PT } from './common.js';
 import qrcode from './qrcode.mjs';
 import { dansers, mensen } from './poppetje.js';
+import * as geluid from './geluid.js';
 const doek = $('#doek');
 let S = null, rev = 0, fails = 0, end = null, bezig = false, namen = '', P = [];
 const schaal = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); doek.style.transform = `scale(${k}) translate(-50%,-50%)`; };
@@ -13,20 +14,23 @@ async function poll() {
     fails = 0; $('#off').hidden = true;
     end = r.left != null ? Date.now() + r.left * 1000 : null;
     if (!r.same) {
+      const was = S;
       const oud = S && JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners]);
-      S = { ...S, ...r, standings: r.standings, winners: r.winners }; rev = r.rev;
-      if (oud !== JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners])) { namen = ''; teken(); }
+      const net = !!was && was.idx === r.idx && r.geheim < was.geheim;
+      S = { ...S, ...r, standings: r.standings, winners: r.winners, geheim: r.geheim, aantal: r.aantal, net }; rev = r.rev;
+      if (oud !== JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners])) { namen = ''; teken(); klink(was); }
     } else Object.assign(S, { teams: r.teams, done: r.done, names: r.names });
     bij();
   } catch { if (++fails > 4) $('#off').hidden = false; }
   bezig = false;
 }
 setInterval(poll, 1000); poll();
+const DANS = ['lobby', 'stand', 'final'];
 async function haalMensen() {
   const r = await mensen(); if (!r || JSON.stringify(r) === JSON.stringify(P)) return;
-  P = r; if (['lobby', 'final'].includes(S?.step.kind)) { namen = ''; teken(); bij(); }
+  P = r; if (S) S.net = false; if (DANS.includes(S?.step.kind)) { namen = ''; teken(); bij(); }
 }
-setInterval(() => ['lobby', 'final'].includes(S?.step.kind) && haalMensen(), 3000); haalMensen();
+setInterval(() => DANS.includes(S?.step.kind) && haalMensen(), 3000); haalMensen();
 
 const kaart = (h, c = '', d = 0) => `<div class="kaart pop ${c}" style="animation-delay:${d * .12}s">${h}</div>`;
 const foto = (img, cap, d) => `<figure class="pop" style="animation-delay:${d * .12}s"><img src="/img/${img}.jpg" alt=""><figcaption>${cap}</figcaption></figure>`;
@@ -65,15 +69,19 @@ function antwoord(s) {
   const n = x.t.length;
   return `<div><strong class="antw2 pop ${n > 16 ? 'l' : n > 10 ? 'm' : ''}">${esc(x.t)}</strong>${x.n ? `<p class="sub2" style="margin-top:30px">${esc(x.n)}</p>` : ''}</div>${w || ''}`;
 }
-function stand(l, final) {
-  if (!l.length) return '<p>Er zijn nog geen teams.</p>';
-  const max = final ? 7 : 8, k = Math.ceil(l.length / max), rijen = Math.ceil(l.length / Math.min(k, 3));
-  return `<ol class="stand ${k > 1 ? 'dicht' : ''}" style="grid-template-rows:repeat(${rijen},auto);grid-template-columns:repeat(${Math.ceil(l.length / rijen)},minmax(0,1fr))">${l.map((t, i) => `<li class="pop ${final && t.rank === 1 ? 'top' : ''}" style="animation-delay:${i * .08}s"><b>${t.rank}</b><span>${esc(t.name)}${final && t.dist != null ? `<small>${t.dist} ernaast bij gelijkspel</small>` : ''}</span><strong>${t.points}</strong></li>`).join('')}</ol>`;
-}
-function finale() {
-  const w = S.standings.filter(t => t.rank === 1).map(t => t.id), d = P.filter(p => w.includes(p.team));
-  if (!d.length) return `<div class="mid">${stand(S.standings, true)}</div>`;
-  return `<div class="mid"><div class="finale" style="--w:${d.length < 4 ? 230 : d.length < 9 ? 150 : 100}px">${stand(S.standings, true)}${dansers(d)}</div></div>`;
+// Podium met de top 3. Plekken die nog geheim zijn, hebben een vraagteken.
+function podium() {
+  const final = S.step.kind === 'final', g = S.geheim || 0, l = S.standings, n = S.aantal ?? l.length;
+  if (!n) return '<div class="mid"><p>Er zijn nog geen teams.</p></div>';
+  const open = [1, 2, 3].filter(r => l.some(t => t.rank === r)), plekken = [2, 1, 3].filter(r => open.includes(r) || (g && r <= n && r < Math.min(4, ...open)));
+  const rest = l.filter(t => t.rank > 3), breed = rest.length ? 370 : 520, nieuw = S.net ? Math.min(...open) : 0;
+  const vak = r => {
+    const T = l.filter(t => t.rank === r), d = P.filter(p => T.some(t => t.id === p.team)), w = Math.min(final && r === 1 && !g ? 170 : 130, (breed - 10 * (d.length - 1)) / Math.max(1, d.length));
+    const naam = Math.max(0, ...T.map(t => t.name.length)), veel = T.length > 2 || naam > 15;
+    return `<section class="plek3 p${r} ${T.length ? '' : 'dicht'} ${r === nieuw ? 'nieuw' : ''}">${d.length ? `<div style="--w:${Math.max(56, w)}px">${dansers(d)}</div>` : ''}<div class="blok"><b>${r}</b>${T.length ? `<div class="namen3 ${T.length > 4 ? 'propvol' : veel ? 'veel' : ''}">${T.map(t => `<strong>${esc(t.name)}${final && !g && t.dist != null ? `<small>${t.dist} ernaast bij gelijkspel</small>` : ''}</strong>`).join('')}</div><em>${punten(T[0].points)}</em>` : '<strong class="vraagteken">?</strong>'}</div></section>`;
+  };
+  const kol = Math.ceil(rest.length / 9);
+  return `<div class="mid laag"><div class="erepodium ${rest.length ? 'metrest' : ''}" style="--breed:${breed}px"><div class="treden">${plekken.map(vak).join('')}</div>${rest.length ? `<ol class="stand rest ${kol > 1 ? 'smal' : ''}" style="grid-template-columns:repeat(${kol},minmax(0,1fr));grid-template-rows:repeat(${Math.ceil(rest.length / kol)},auto)">${rest.map(t => `<li><b>${t.rank}</b><span>${esc(t.name)}</span><strong>${t.points}</strong></li>`).join('')}</ol>` : ''}</div></div>`;
 }
 function teken() {
   const s = S.step, th = s.theme, zaad = S.idx + 3;
@@ -86,8 +94,8 @@ function teken() {
     h = `<div class="lob ${dans ? 'klein2' : ''}"><div><h1>De grote<br>VVD-quiz<br>van 2026.</h1><p>Scan de code of ga naar<strong>${esc(location.host)}</strong></p></div><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div></div><div class="onder ${dans ? 'dans' : ''}"><div class="${dans ? 'vloer' : 'namen'}" id="namen"></div>${logo(th)}</div>`;
   } else if (s.kind === 'round') h = `<div class="ronde"><div><h1>${esc(s.title).replace(': ', ':<br>')}</h1><p class="pt">${esc(s.info)}</p></div>${pijl(th, s.n, 'groot')}</div>${onder('', 12)}`;
   else if (s.kind === 'wait') h = `<div class="mid"><h1>Tijd is om.</h1><p class="sub2">We bekijken de antwoorden van ronde ${s.n}.</p></div>${onder('', 14)}`;
-  else if (s.kind === 'stand') h = `<h2 class="kort">${esc(s.title)}</h2><div class="mid">${stand(S.standings)}</div>${onder()}`;
-  else if (s.kind === 'final') h = `<h2 class="kort">${esc(s.title)}</h2>${finale()}${onder('<p class="teller">Bedankt voor een mooi jaar. Proost!</p>', 12)}`;
+  else if (s.kind === 'stand') h = `<h2 class="kort">${esc(s.title)}</h2>${podium()}${onder()}`;
+  else if (s.kind === 'final') h = `<h2 class="kort">${S.geheim ? 'De einduitslag.' : esc(s.title)}</h2>${podium()}${onder('<p class="teller">' + (S.geheim ? 'Wie wint de VVD-quiz van 2026?' : 'Bedankt voor een mooi jaar. Proost!') + '</p>', S.geheim ? 7 : 14)}`;
   else {
     const kop = `<div class="kop2">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${esc(s.q.title)}</h2></div>`;
     h = s.kind === 'q' ? `${kop}<div class="mid">${vraag(s)}</div>${onder(`<p class="pt">${PT(s.q)}</p><p class="teller" id="teller"></p>`, 7)}` : `${kop}<div class="mid">${antwoord(s)}</div>${onder()}`;
@@ -105,12 +113,35 @@ function bij() {
     n.innerHTML = S.names.map(x => { const d = P.filter(p => p.tname === x); return `<section style="width:${d.length ? 'auto' : 'var(--w)'}">${d.length ? dansers(d) : ''}<b>${esc(x)}</b></section>`; }).join('');
   } else if (n && k !== namen) { namen = k; n.classList.toggle('veel', S.names.length > 7); n.innerHTML = S.names.length ? S.names.map(x => `<span class="pop">${esc(x)}</span>`).join('') : '<p>Eén telefoon per team. Wie is er als eerste?</p>'; }
 }
+let seconde = 0;
 function tik() {
   const k = $('#klok'); if (!k || end == null) return;
   const r = Math.max(0, (end - Date.now()) / 1000);
+  const sec = Math.ceil(r); if (sec !== seconde) { if (seconde > sec && sec < 60) sec ? geluid.effect('klok', sec <= 10) : geluid.effect('tijd'); seconde = sec; }
   k.textContent = r > 0 ? Math.min(60, Math.ceil(r)) : 'Stop!'; k.classList.toggle('laatste', r <= 10 && r > 0); $('#balk').style.width = Math.min(100, r / 60 * 100) + '%';
 }
 setInterval(tik, 100);
+
+/* ---------- muziek en geluid ---------- */
+function klink(was) {
+  const k = S.step.kind, zelfde = was?.idx === S.idx;
+  let wacht = 0;
+  if (was && !zelfde && S.idx > was.idx) { const e = { round: 'ronde', q: 'vraag', a: 'antwoord', wait: 'tijd' }[k]; if (e) geluid.effect(e); }
+  if (S.net) {
+    const r = Math.min(...S.standings.map(t => t.rank));
+    if (S.geheim) { geluid.muziek(null); geluid.effect('plek', r); wacht = 1.4; }
+    else if (k === 'final') { geluid.effect('winnaar'); wacht = 2.9; } else { geluid.effect('plek', 1); wacht = 1.2; }
+  }
+  geluid.muziek(k === 'lobby' ? 'lobby' : ['stand', 'final'].includes(k) && S.aantal ? (S.geheim ? 'spanning' : 'dans') : null, wacht);
+}
+let hoor = store.get('quiz-geluid') !== 'nee';
+const gk = $('#geluid'), toonGeluid = () => { const doof = hoor && !geluid.mag(); gk.textContent = hoor && !doof ? 'Geluid uit' : 'Geluid aan'; document.body.classList.toggle('doof', doof); };
+const wissel = async () => { if (geluid.mag()) hoor = !hoor; else { hoor = true; await geluid.wek(); } geluid.zet(hoor); store.set('quiz-geluid', hoor ? 'ja' : 'nee'); toonGeluid(); };
+geluid.start(hoor); toonGeluid(); setInterval(toonGeluid, 1000);
+gk.onclick = e => { e.stopPropagation(); gk.blur(); wissel(); };
+const wek = async e => { if (hoor && !geluid.mag() && !gk.contains(e.target) && e.key?.toLowerCase() !== 'm') { await geluid.wek(); toonGeluid(); } };
+addEventListener('click', wek); addEventListener('keydown', wek);
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.repeat) wissel(); });
 
 /* ---------- volledig scherm en scherm aan houden ---------- */
 const vol = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {});

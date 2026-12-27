@@ -34,8 +34,11 @@ function naam(x) {
   if (!x) return ''; const t = { lobby: 'Aanmelden', wait: 'Einde ronde', final: 'Einduitslag' }[x.kind];
   return t || (x.kind === 'q' || x.kind === 'a' ? `${x.kind === 'a' ? 'Antwoord' : 'Vraag'} ${x.qid === 99 ? 'gelijkspel' : x.qid + ': ' + x.title}` : x.title);
 }
+// Welke plekken zijn nog niet onthuld? De quizmaster ziet ze al wel, de teams niet.
+const dicht = () => ['stand', 'final'].includes(M.step.kind) ? [...new Set(M.standings.map(t => t.rank).filter(r => r <= 3))].sort().slice(0, Math.max(0, M.step.subs - M.sub)) : [];
 function knopTekst() {
-  const s = M.step;
+  const s = M.step, d = dicht();
+  if (d.length) return d.at(-1) === 1 ? (s.kind === 'final' ? 'Onthul de winnaar' : 'Onthul plek 1') : `Onthul plek ${d.at(-1)}`;
   if (M.sub < s.subs) return s.q.type === 'list' ? 'Start de klok' : `Toon hint ${M.sub + 2}`;
   if (s.kind === 'lobby') return 'Start de quiz'; if (s.kind === 'wait') return 'Toon antwoorden'; if (s.kind === 'round') return 'Eerste vraag';
   const n = steps[M.idx + 1]; if (!n) return 'Klaar';
@@ -46,8 +49,8 @@ function podium() {
   if (s.kind === 'lobby') return `<h1>Doe mee.</h1><div class="join"><div class="qr">${qr(site)}</div><p>Scan de code of ga naar<strong>${esc(location.host)}</strong>Eén telefoon per team.</p></div>`;
   if (s.kind === 'round') return `${pijl(th, s.n, 'groot')}<h1>${esc(s.title).replace(': ', ':<br>')}</h1><p class="pt" style="font-size:24px">${esc(s.info)}</p>`;
   if (s.kind === 'wait') return `<h1>Tijd is om.</h1><p style="font-size:26px">Hierna komen de antwoorden van ronde ${s.n}.</p>`;
-  if (s.kind === 'stand') return `<h2>${esc(s.title)}</h2>${standHtml(M.standings)}`;
-  if (s.kind === 'final') return `<h1>Hoera, we hebben winnaars!</h1>${standHtml(M.standings, null, true)}`;
+  if (s.kind === 'stand') return `<h2>${esc(s.title)}</h2>${standHtml(M.standings, null, false, dicht())}`;
+  if (s.kind === 'final') return `<h1>${dicht().length ? 'De einduitslag.' : 'Hoera, we hebben winnaars!'}</h1>${standHtml(M.standings, null, true, dicht())}`;
   let b = `<div class="vraag">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${esc(q.title)}</h2></div>`;
   if (s.kind === 'a') return b + answerHtml(s);
   b += `<p class="pt">${PT(q)}</p>` + beeld(q);
@@ -88,7 +91,7 @@ function render() {
   if (p.dataset.k !== stage) { p.dataset.k = stage; p.innerHTML = podium() + confetti(s.theme, s.qid ? 7 : 12, M.idx + 2); if (!last || JSON.parse(last)[0] !== M.idx) scrollTo(0, 0); }
   $('.zij').innerHTML = zij();
   const sel = $('.bar select'); if (sel.options.length !== steps.length) sel.innerHTML = steps.map(x => `<option value="${x.idx}">${esc(naam(x))}</option>`).join('');
-  sel.value = M.idx; $('.vooruit').textContent = knopTekst(); $('.vooruit').style.visibility = M.idx === M.last ? 'hidden' : ''; $('.terug').hidden = !(M.idx || M.sub);
+  sel.value = M.idx; $('.vooruit').textContent = knopTekst(); $('.vooruit').style.visibility = M.idx === M.last && !dicht().length ? 'hidden' : ''; $('.terug').hidden = !(M.idx || M.sub);
   last = key; tick();
 }
 /* ---------- teams samenstellen ---------- */

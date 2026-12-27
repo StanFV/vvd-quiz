@@ -1,6 +1,6 @@
 // Maakt schermafbeeldingen van de presentatie met twaalf teams en een gelijkspel. Server moet aan staan.
 import {chromium} from 'playwright';import fs from 'fs';fs.mkdirSync('s',{recursive:true});
-const U='http://localhost:4173',rpc=async(f,b)=>(await fetch(`${U}/rest/v1/rpc/${f}`,{method:'POST',body:JSON.stringify(b)})).json();
+const U=process.env.U||'http://localhost:4173',rpc=async(f,b)=>(await fetch(`${U}/rest/v1/rpc/${f}`,{method:'POST',body:JSON.stringify(b)})).json();
 const m=(a,g={})=>rpc('quiz_master',{p_code:'test',p_action:a,p_arg:g});
 const N=['De Kalkovens','Team Balkbrug','Oranje Boven','Zonder Poespas','De Lijstduwers','Hardenberg Hard','De Blauwe Brigade','Slagharen United','Moos en de Rest','De Vierde Zetel','Restzetel','Wij van Ruimte voor jou'];
 const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--no-sandbox']});
