@@ -1,0 +1,28 @@
+import {chromium} from 'playwright';
+import fs from 'fs';fs.mkdirSync('s',{recursive:true});
+const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--no-sandbox']});const U='http://localhost:4173',CODE='test';
+const errs=[];const mk=async(w,h,mob)=>{const c=await b.newContext({viewport:{width:w,height:h},isMobile:mob,hasTouch:mob,deviceScaleFactor:1});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));return p};
+const M=await mk(1440,860,false),A=await mk(390,780,true),B=await mk(390,780,true);
+await M.goto(U+'/quizmaster');await M.fill('input','fout');await M.click('.knop');await M.waitForSelector('.fout:not(:empty)');await M.fill('input',CODE);await M.click('.knop');await M.waitForSelector('.qr svg');
+let i=0;const shot=async(n)=>{await A.waitForTimeout(500);await Promise.all([M.screenshot({path:`s/m${n}.png`}),A.screenshot({path:`s/a${n}.png`,fullPage:true})])};
+await A.goto(U);await A.screenshot({path:'s/join.png'});for(const [p,n] of [[A,'Team Oranje'],[B,'De Kalkovens']]){if(p===B)await p.goto(U);await p.fill('input',n);await p.click('.knop');await p.waitForSelector('text=Jullie doen mee')}
+await M.waitForTimeout(1500);await shot('00');
+let label='',lat=[];
+for(let n=1;n<90;n++){
+ const before=await A.evaluate(()=>document.querySelector('main').innerHTML);const t0=Date.now();await M.click('.vooruit');await A.waitForFunction(x=>document.querySelector('main').innerHTML!==x,before,{timeout:8000});lat.push(Date.now()-t0);await M.waitForTimeout(350);
+ const type=await A.evaluate(()=>{const q=s=>document.querySelector(s);if(q('#lijst'))return'list';if(q('#raad'))return'hint';if(q('.duo'))return'tf';if(q('select[data-i]'))return'match';if(q('[data-d]'))return'num';if(q('.keuze'))return'choice';if(q('.velden input'))return'text';return''});
+ const k=String(n).padStart(2,'0');
+ if(type==='text')for(const e of await A.$$('.velden input[data-i]'))await e.type('1948',{delay:5});
+ if(type==='choice')await A.click('.keuze >> nth=2');
+ if(type==='tf')for(let j=0;j<4;j++)await A.click(`.keuze[data-i="${j}"] >> nth=0`);
+ if(type==='match')for(let j=0;j<4;j++)await A.selectOption(`select[data-i="${j}"]`,'Ane');
+ if(type==='num'){for(let j=0;j<7;j++)await A.click('[data-i="0"][data-d="1"]')}
+ if(type==='hint'&&(await A.$$('.hint')).length===2){await A.fill('#raad input','Erica Terpstra');await A.click('#raad .knop');await A.waitForSelector('text=Jullie hebben geraden')}
+ if(type==='list'){await A.fill('#lijst input','Slagharen');await A.press('#lijst input','Enter');await A.fill('#lijst input','lutten, Ane');await A.press('#lijst input','Enter')}
+ await shot(k);
+ // herladen midden in een vraag
+ if(type==='choice'&&!label){label='x';await A.reload();await A.waitForSelector('.keuze[aria-pressed=true]')}
+ if(await M.$eval('.vooruit',e=>e.style.visibility==='hidden')){i=n;break}
+}
+const ov=await A.evaluate(()=>document.documentElement.scrollWidth);
+console.log('stappen',i,'max vertraging',Math.max(...lat),'gem',Math.round(lat.reduce((a,b)=>a+b)/lat.length),'breedte',ov,'fouten',[...new Set(errs)]);await b.close();

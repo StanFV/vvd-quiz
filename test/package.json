@@ -1,0 +1,7 @@
+{
+  "name": "vvd-quiz-test",
+  "private": true,
+  "type": "module",
+  "scripts": { "seed": "python3 seed.py", "logic": "node logic.mjs", "load": "node load.mjs", "server": "node server.mjs", "e2e": "node e2e.mjs" },
+  "dependencies": {"@electric-sql/pglite":"0.6.4","playwright":"1.66.1"}
+}

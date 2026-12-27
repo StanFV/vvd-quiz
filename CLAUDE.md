@@ -1,0 +1,100 @@
+# VVD-quiz
+
+Digitale quiz voor de eindejaarsborrel van de VVD-fractie Hardenberg op **dinsdag 29 december 2026**. Teams spelen op één telefoon per team, de quizmaster klikt door en alle telefoons lopen vanzelf mee. Schermteksten zijn in het Nederlands.
+
+- Teams: https://vvd-quiz.vercel.app
+- Quizmaster: https://vvd-quiz.vercel.app/quizmaster (met code, vraag die aan Stan)
+
+## Let op
+
+- **`main` is de live site.** Een push naar `main` start een productiedeploy op Vercel. Werk op een branch en test lokaal voordat je samenvoegt.
+- **Vercel draait op het Hobby-plan van Stan.** Dat ondersteunt geen samenwerking bij privé-repositories, dus een deploy met commits van iemand anders kan geblokkeerd worden. Controleer na elke push of de deploy echt klaar is. Lukt het niet, overleg met Stan. Verander de auteur van een commit niet om hier omheen te werken.
+- **Houd de repository privé.** In `supabase/migrations/002_vragen.sql` staan alle antwoorden, in `public/img` staan foto's van kandidaten.
+- **Zet nooit geheimen in de repository:** geen quizmastercode, geen Supabase secret of service_role key. De publishable key in `public/config.js` hoort in de browser en mag er wel staan.
+- **Antwoorden horen nooit in `public/`.** Alles daarin kan een speler lezen. De database stuurt een antwoord pas mee als de quizmaster het toont.
+- **Test nooit op de live database tijdens de quiz.** Lokaal testen gebruikt een eigen database in het geheugen.
+- Zet geen "Co-Authored-By" of andere vermelding van Claude in commits of pull requests.
+
+## Opbouw
+
+Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel publiceert de map `public` (zie `vercel.json`).
+
+| Bestand | Wat het doet |
+|---|---|
+| `public/index.html`, `public/speler.js` | Portaal voor teams |
+| `public/quizmaster.html`, `public/quizmaster.js` | Portaal voor de quizmaster |
+| `public/common.js` | Gedeeld: API-aanroep, pijl, logo, confetti, antwoorden, stand |
+| `public/style.css` | Alle opmaak |
+| `public/config.js` | Supabase-URL en publishable key |
+| `public/qrcode.mjs` | Bibliotheek qrcode-generator, niet aanpassen |
+| `supabase/migrations/001_schema.sql` | Tabellen en functies |
+| `supabase/migrations/002_vragen.sql` | Vragen, antwoorden en volgorde. **Gegenereerd** door `test/seed.py` |
+| `test/` | Lokale server en tests |
+
+## Hoe het werkt
+
+Supabase-project `VVD-quiz` (ref `sopxapzhpccdmelcadxi`). Alle tabellen staan in het schema `quiz`, dat niet via de API bereikbaar is. De app gebruikt alleen vier functies in `public`, aangeroepen met `rpc()` uit `common.js`:
+
+- `quiz_join(p_name)` meldt een team aan en geeft een geheim token terug (bewaard in localStorage)
+- `quiz_player(p_token, p_rev)` geeft het huidige scherm voor dat team
+- `quiz_answer(p_token, p_qid, p_value)` slaat een antwoord op en kijkt het meteen na
+- `quiz_master(p_code, p_action, p_arg)` met acties `state`, `next`, `prev`, `goto`, `points`, `remove`, `reset`
+
+Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren zelf het token of de code. De melding daarover in de Supabase-adviezen is dus verwacht.
+
+**Meelopen:** `quiz.state` heeft één rij met de huidige stap (`idx`), de substap (`sub`, voor hints en de klok) en een teller (`rev`). Telefoons vragen elke seconde de stand op. Is `rev` gelijk gebleven, dan krijgen ze een kort antwoord. Verhoog `rev` dus altijd als je `quiz.state` met de hand aanpast.
+
+**Volgorde:** `quiz.steps` heeft 67 stappen: aanmelden, per ronde een titel, de vragen, "Tijd is om", de antwoorden en een tussenstand, en daarna de gelijkspelvraag (`qid` 99) en de einduitslag. De gelijkspelvraag wordt overgeslagen als er één winnaar is.
+
+**Vraagtypen** (`quiz.questions.type`):
+
+| Type | Vragen | Punten |
+|---|---|---|
+| `text` | 1, 2, 4, 9, 11 t/m 14, 17 t/m 23 | 1 per goed onderdeel |
+| `choice`, `tf`, `match`, `numbers` | 5 en 15, 16, 10, 6 | 1 per goed onderdeel |
+| `hint` | 3 | 3, 2 of 1, afhankelijk van het aantal hints. Eén keer raden |
+| `list` | 7 | 60 seconden, 3 punten voor het team met de meeste kernen |
+| `closest` | 8, 99 | 1 punt voor wie het dichtstbij zit (99 beslist alleen gelijkspel) |
+
+**Nakijken:** per onderdeel staat in `ans.parts` een patroon (`re`) en/of een lijst goede antwoorden (`any`). Hoofdletters, accenten en leestekens tellen niet mee en kleine typfouten mogen. De quizmaster kan punten aanpassen, dat komt in `quiz.overrides`. Het resultaat wordt bij het opslaan bewaard in `quiz.answers.hits`. Verander je later wat goed is, dan worden bestaande antwoorden niet opnieuw nagekeken.
+
+## Lokaal draaien en testen
+
+Nodig: Node 22 of hoger, Python 3 en Chrome of Chromium.
+
+```bash
+cd test
+npm install
+npm run logic     # puntentelling en volgorde
+npm run server    # app op http://localhost:4173, quizmastercode "test"
+npm run e2e       # speelt de hele quiz met twee telefoons, met de server aan
+```
+
+Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run load` meet de snelheid met twaalf teams.
+
+## Iets aanpassen
+
+**Uiterlijk of tekst van de app:** pas `public/` aan, test lokaal en push.
+
+**Een vraag of antwoord:**
+1. Pas `test/seed.py` aan en draai `npm run seed`. Dat schrijft `002_vragen.sql` opnieuw.
+2. Draai `npm run logic` en werk zo nodig de antwoorden in `test/logic.mjs` bij. Het totaal hoort 47 punten te zijn, dat controleert `seed.py`.
+3. Een push verandert **de live database niet**. Werk daar de rij in `quiz.questions` bij (`pub` en `ans`), alleen als er geen quiz loopt.
+
+**De database:** voeg een nieuwe migratie toe (`003_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+
+**De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
+
+**Toegang:** GitHub-toegang geeft nog geen toegang tot Supabase of Vercel. Die regelt Stan apart.
+
+## Vormgeving
+
+VVD-huisstijl, gelijk aan de presentatie van de quiz.
+
+- Kleuren: oranje `#ff6400`, blauw `#0a2cca`, wit. Alleen in confetti en als "goed": lichtblauw `#78a5fb` en groen `#73f797`
+- Lettertype Aeonik Bold (ingekort tot Latijnse tekens), titels eindigen met een punt
+- Elk scherm heeft een thema: `o` oranje, `b` blauw, `w` wit. De antwoorden van een ronde hebben een ander thema dan de vragen
+- Kaarten hebben rechte hoeken en een harde schaduw, het vraagnummer staat in de VVD-pijl
+- Geen los label of kopje boven een titel
+- Geen lange gedachtestrepen in teksten en geen komma voor "en" in een opsomming
+- Het spelersportaal is gemaakt voor een smalle telefoon, het quizmasterportaal voor een laptop met beamer. Antwoorden blijven daar verborgen tot de quizmaster ze toont

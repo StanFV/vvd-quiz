@@ -7,6 +7,8 @@ Digitale quiz met twee portalen die live met elkaar meelopen.
 
 De app is statisch (map `public`) en draait op Vercel. Vragen, antwoorden en scores staan in Supabase, project `VVD-quiz`, schema `quiz`. De SQL staat in `supabase/migrations`.
 
+Meer uitleg over de opbouw, testen en aanpassen staat in [CLAUDE.md](CLAUDE.md).
+
 De quizmastercode staat alleen als hash in `quiz.state`. Een nieuwe code instellen:
 
 ```sql
