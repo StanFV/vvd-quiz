@@ -7,7 +7,7 @@ end $$;
 
 insert into quiz.questions (qid, type, max, pub, ans) values
 (34,'text',1,'{"title": "Wat houdt Werner hier stabiel?", "foto": "campagne-7k2f", "fields": ["Antwoord"]}','{"parts": [{"re": "elektr|electr|stroom|hoogspan|mast|energienet"}], "show": [{"t": "Het elektriciteitsnet", "n": "Stem 18 maard VVD", "foto": "campagne-m9x4"}]}'),
-(35,'choice',1,'{"title": "Bonus: dacht Werner echt dat we deze foto gingen posten?", "foto": "campagne-7k2f", "options": ["Ja, echt", "Nee, hij snapte de grap"], "fields": ["Antwoord"]}','{"parts": [{"any": ["Ja, echt"]}], "show": [{"t": "Ja, echt", "n": "Hij ging er serieus voor staan", "foto": "campagne-m9x4"}]}');
+(35,'choice',1,'{"title": "Bonus: dacht Werner echt dat we deze foto gingen posten?", "foto": "campagne-7k2f", "options": ["Ja, echt", "Nee, hij snapte de grap"], "fields": ["Antwoord"]}','{"parts": [{"any": ["Ja, echt"]}], "show": [{"t": "Ja, echt", "n": "Toen hij de bewerkte foto zag, geloofde hij het echt even", "foto": "campagne-m9x4"}]}');
 
 do $$
 declare p int; k int := 2;
