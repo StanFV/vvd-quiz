@@ -240,3 +240,39 @@ dialog{overflow:auto;max-height:92dvh}
 dialog h3{position:sticky;top:-26px;z-index:2;margin:-26px -26px 6px;padding:26px 84px 10px 26px;background:#fff}
 .sluit{top:-10px}
 .zijkop{justify-content:flex-start}.zijkop h3{margin-right:auto}
+
+/* emoji sturen naar een ander team of het grote scherm */
+.stuur{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:66px;margin-top:18px;padding:8px 18px;font-size:23px;background:#fff;color:var(--blauw);border:3px solid var(--blauw);box-shadow:5px 5px 0 var(--blauw);--pop:#0a2cca;transition:transform .12s,box-shadow .12s}
+.b .stuur{box-shadow:5px 5px 0 var(--oranje)}.w .stuur{background:var(--oranje);color:#fff}.stuur:active{transform:translate(3px,3px);box-shadow:none}.stuur[hidden]{display:none}
+.kopjes{display:flex}.kopjes i{width:46px;height:50px;overflow:hidden;margin-left:-10px}.kopjes i:first-child{margin-left:0}.kopjes .pop3{width:70px;margin:0 -12px;overflow:hidden}
+#groet{width:min(480px,94vw);max-width:none;--pop:#0a2cca}#groet .vak>p{margin:10px 0 6px}
+.doelen{display:flex;flex-wrap:wrap;gap:8px}.doelen button{min-height:46px;padding:8px 14px;font-size:18px;background:var(--licht);color:var(--blauw);overflow-wrap:anywhere;text-align:left}
+.doelen [aria-pressed=true],.wie [aria-pressed=true]{background:var(--blauw);color:#fff}
+.wie{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.wie button{flex:none;width:76px;padding:8px 6px;font-size:14px;background:var(--licht);color:var(--blauw)}.wie .pop3{height:52px}.wie span{display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
+.soorten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.soorten button{padding:9px 4px 8px;background:var(--oranje);color:#fff;font-size:16px;line-height:1.1;overflow:hidden;transition:transform .12s,opacity .2s}
+.soorten .pop3{width:54px;margin:0 auto 5px;--pop:#0a2cca}.soorten button:active{transform:scale(.95)}.soorten button:disabled{opacity:.45}
+.melding{position:sticky;bottom:-26px;z-index:2;min-height:46px;margin:8px -26px -26px;padding:9px 26px 14px;background:#fff;overflow-wrap:anywhere}.melding.mis{color:var(--rood)}
+.binnen{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));z-index:30;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;gap:4px;padding:0 14px;--pop:#0a2cca;animation:erin .5s cubic-bezier(.2,1.5,.4,1) both}
+.binnen .pop3{width:128px;flex:none}.binnen p{align-self:center;min-width:0;max-width:210px;background:#fff;color:var(--blauw);border:3px solid var(--blauw);box-shadow:5px 5px 0 var(--oranje);padding:10px 14px;font-size:16px;line-height:1.2;overflow-wrap:anywhere}.binnen b{display:block;font-size:27px;line-height:1.05;margin-bottom:3px}
+.binnen.weg{animation:eruit .4s ease-in both}
+@keyframes erin{from{transform:translateY(115%)}}@keyframes eruit{to{transform:translateY(115%)}}
+.winst1 b{display:block;font-size:25px;line-height:1.12;overflow-wrap:anywhere}.winst1 span{display:block;font-size:17px;margin-top:4px}.winst1 .dansers{--pop:#0a2cca}.winst1 .dansers figure{width:70px}
+.g-hallo .ar{animation:zwaaien .3s ease-in-out infinite alternate}.g-hallo .lijf{animation:wieg 1s ease-in-out infinite alternate}
+.g-hoera .lijf{animation:hup .8s infinite}.g-hoera .al{animation:juichl .8s ease-in-out infinite}.g-hoera .ar{animation:juichr .8s ease-in-out infinite}
+.g-proost .ar{animation:proosten .5s ease-in-out infinite alternate}.g-proost .lijf{animation:wieg 1s ease-in-out infinite alternate}
+.g-haha .lijf{animation:veer .15s ease-in-out infinite alternate}.g-haha .kopf{animation:knik .3s ease-in-out infinite alternate}.g-haha .al{animation:zwier .3s ease-in-out infinite alternate}.g-haha .ar{animation:zwier .3s ease-in-out infinite alternate-reverse}
+.g-snik .kopf{animation:snikken .6s ease-in-out infinite alternate}.g-snik .lijf{animation:veer .6s ease-in-out infinite alternate}
+.g-kom .al{animation:komop .35s ease-in-out infinite alternate}.g-kom .ar{animation:komop2 .35s ease-in-out infinite alternate-reverse}.g-kom .lijf{animation:draai .35s ease-in-out infinite alternate}
+.spat{transform-box:fill-box;transform-origin:center;animation:spatten 1s ease-in-out infinite}.drup{animation:druppen 1.2s linear infinite}.haha{animation:lachen 1s ease-in-out infinite}
+@keyframes zwaaien{from{transform:rotate(-95deg)}to{transform:rotate(-140deg)}}
+@keyframes proosten{from{transform:rotate(-80deg)}to{transform:rotate(-108deg)}}
+@keyframes snikken{from{transform:translateY(5px) rotate(-7deg)}to{transform:translateY(9px) rotate(4deg)}}
+@keyframes komop{from{transform:rotate(40deg)}to{transform:rotate(105deg)}}@keyframes komop2{from{transform:rotate(-40deg)}to{transform:rotate(-105deg)}}
+@keyframes spatten{0%,100%{transform:scale(.6)}50%{transform:translateY(-14px) rotate(120deg) scale(1.3)}}
+@keyframes druppen{from{transform:none;opacity:1}80%{opacity:1}to{transform:translateY(62px);opacity:0}}
+@keyframes lachen{0%{transform:translateY(14px);opacity:0}40%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
+.g-cool .lijf{animation:wieg .5s ease-in-out infinite alternate}.g-cool .kopf{animation:knik 1s ease-in-out infinite alternate}.g-cool .ar{animation:zwier .5s ease-in-out infinite alternate}
+.g-liefs .lijf{animation:wieg 1s ease-in-out infinite alternate}.g-liefs .al{animation:armlhoog .5s ease-in-out infinite alternate}.g-liefs .ar{animation:armrhoog .5s ease-in-out infinite alternate}
+.g-gaap .kopf{animation:dutten 1.4s ease-in-out infinite alternate}.g-gaap .lijf{animation:veer 1.4s ease-in-out infinite alternate}
+.bril{animation:bril .6s cubic-bezier(.2,1.4,.4,1) both}.hart,.zz{animation:lachen 1.6s ease-in-out infinite}
+@keyframes dutten{from{transform:rotate(6deg)}to{transform:translateY(6px) rotate(20deg)}}@keyframes bril{from{transform:translateY(-90px);opacity:0}}

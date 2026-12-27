@@ -1,10 +1,10 @@
 import { rpc, esc, $, $$, store, pijl, logo, confetti, punten, PT, answerHtml, standHtml } from './common.js';
-import { dansers, mensen } from './poppetje.js';
+import { dansers, mensen, poppetje, voornaam, GROET, afzender, groetTekst } from './poppetje.js';
 const app = $('#app');
 const m = location.hash.match(/^#t=([0-9a-f-]{36})$/);
 if (m) { store.set('quiz-token', m[1]); history.replaceState(null, '', '/'); }
 let token = store.get('quiz-token'), S = null, rev = 0, fails = 0, end = null, timer, polling = false;
-let P = [], namen = [];
+let P = [], teams = [];
 const draft = {}, dirty = {}, sending = {}, failed = {};
 
 /* ---------- opslaan ---------- */
@@ -35,6 +35,8 @@ async function poll() {
     fails = 0; $('#off').hidden = true;
     if (want !== token) return;
     if (r.error === 'no_team') { token = null; store.set('quiz-token', null); S = null; rev = 0; [draft, dirty, failed].forEach(o => Object.keys(o).forEach(k => delete o[k])); return joinScreen('Je team staat niet meer in de quiz. Meld je opnieuw aan.'); }
+    const lijst = JSON.stringify(teams) !== JSON.stringify(r.teams || []);
+    teams = r.teams || []; ontvang(r.groeten || []); delete r.teams; delete r.groeten;
     if (r.left != null) end = Date.now() + r.left * 1000; else end = null;
     if (!r.same) {
       // Bij een onthulling is het grote scherm eerst, de telefoon volgt
@@ -49,6 +51,8 @@ async function poll() {
       if (r.step.kind === 'q' && q && !r.mine && ander && !dirty[q] && !sending[q]) delete draft[q];
       if (!zelfde) { render(nieuw); if (ander) scrollTo(0, 0); }
     }
+    if (lijst) { if (S?.step.kind === 'lobby') render(); venster(); }
+    knop();
     if (Object.values(dirty).some(Boolean)) flush();
   } catch { if (++fails > 2) $('#off').hidden = false; }
   finally { polling = false; }
@@ -58,16 +62,65 @@ document.addEventListener('visibilitychange', () => document.hidden ? flush() : 
 
 /* ---------- wie zit er in welk team ---------- */
 async function haalMensen() {
-  const kind = S?.step.kind; if (document.hidden || !token || !['lobby', 'final'].includes(kind)) return;
-  const [r, x] = await Promise.all([mensen(), kind === 'lobby' ? rpc('quiz_screen', { p_rev: 0 }).catch(() => null) : null]);
-  const oud = JSON.stringify([P, namen]); P = r || P; namen = x?.names || namen;
-  if (oud !== JSON.stringify([P, namen]) && ['lobby', 'final'].includes(S?.step.kind)) render();
+  if (document.hidden || !token || !DANS.includes(S?.step.kind)) return;
+  const r = await mensen(), oud = JSON.stringify(P); P = r || P;
+  if (oud !== JSON.stringify(P)) { if (DANS.includes(S?.step.kind)) render(); venster(); knop(); }
 }
 setInterval(haalMensen, 3000);
+const DANS = ['lobby', 'round', 'stand', 'final'];
 const leden = naam => P.filter(p => p.tname === naam);
 function lobby(th) {
-  const e = leden(S.team), rest = namen.filter(n => n !== S.team);
+  const e = leden(S.team), rest = teams.map(t => t.name);
   shell(th, `<h1>Jullie doen mee!</h1>${e.length ? dansers(e) : ''}<p style="font-size:22px">${e.length ? `Dit is ${esc(S.team)}. De quiz start zodra de quizmaster doorklikt.` : `${esc(S.team)} staat klaar. De quizmaster deelt de teams zo in.`}</p>${rest.length ? `<div class="rivalen"><h2>De andere teams.</h2>${rest.map(n => { const l = leden(n); return `<section><h3>${esc(n)}</h3>${l.length ? dansers(l) : '<p>Wacht op de indeling</p>'}</section>`; }).join('')}</div>` : ''}<ul class="regels">${['De vragen staan op het grote scherm', 'Vul samen in op deze telefoon', 'Je antwoord wordt vanzelf opgeslagen', 'Na elke ronde zie je de antwoorden', 'Opzoeken is vals spelen'].map(t => `<li><img src="/img/pijl-witoranje.png" alt="">${t}</li>`).join('')}</ul>`, 9);
+}
+
+/* ---------- emoji sturen naar een ander team of het grote scherm ---------- */
+const gehad = new Set(), rijtje = []; let bezig = false, naar = null, wie = null, wacht = 0;
+const klokt = () => S?.step.kind === 'q' && S.step.q.type === 'list' && S.sub === 1 && end > Date.now();
+// Zonder ingedeelde leden stuurt het team zelf, met zijn initialen als hoofd
+const eigen = () => { const l = leden(S.team); return l.length ? l : [{ id: 'team', name: S.team }]; };
+const stuurders = () => $('#groet');
+function knop() {
+  const k = $('.stuur'); if (!k) return; k.hidden = klokt(); if (k.hidden) return;
+  const l = eigen(), sleutel = l.map(p => p.id).join(); if (k.dataset.wie === sleutel) return;
+  k.dataset.wie = sleutel; k.innerHTML = `<span class="kopjes">${l.slice(0, 3).map((p, i) => `<i>${poppetje(p, i, false)}</i>`).join('')}</span>Stuur een emoji`;
+}
+function venster() {
+  const d = stuurders(); if (!d?.open || !S) return;
+  const l = eigen(); if (!teams.some(t => t.id === naar)) naar = null; if (!l.some(p => p.id === wie)) wie = l[0].id;
+  const i = l.findIndex(p => p.id === wie), doel = teams.find(t => t.id === naar) || { id: null, name: 'het grote scherm' };
+  $('.vak', d).innerHTML = `<h3>Stuur een emoji.</h3><p>Waar moet hij heen?</p><div class="doelen">${[{ id: '', name: 'Het grote scherm' }, ...teams].map(t => `<button data-naar="${t.id}" aria-pressed="${t.id === (naar || '')}">${esc(t.name)}</button>`).join('')}</div>${l.length > 1 ? `<p>Wie van jullie?</p><div class="wie">${l.map((p, k) => `<button data-wie="${esc(p.id)}" aria-pressed="${p.id === wie}">${poppetje(p, k, false)}<span>${esc(voornaam(p))}</span></button>`).join('')}</div>` : ''}<p>Tik om te sturen.</p><div class="soorten">${Object.entries(GROET).map(([s, t]) => `<button data-soort="${s}">${poppetje(l[i], i, true, s)}<span>${t}</span></button>`).join('')}</div>`;
+  $$('[data-naar]', d).forEach(b => b.onclick = () => { naar = b.dataset.naar || null; melding(''); venster(); });
+  $$('[data-wie]', d).forEach(b => b.onclick = () => { wie = b.dataset.wie; venster(); });
+  $$('[data-soort]', d).forEach(b => b.onclick = () => stuur(b.dataset.soort, doel));
+  rem();
+}
+const melding = (t, fout) => { const e = $('.melding', stuurders()); e.textContent = t; e.classList.toggle('mis', !!fout); };
+const rem = () => $$('[data-soort]', stuurders()).forEach(b => b.disabled = Date.now() < wacht);
+async function stuur(soort, doel) {
+  if (Date.now() < wacht) return;
+  wacht = Date.now() + 2500; rem(); setTimeout(rem, 2550); melding('Onderweg');
+  try { const r = await rpc('quiz_greet', { p_token: token, p_team: doel.id, p_person: wie, p_soort: soort }); r.error ? melding(r.error, true) : melding(`✓ Verstuurd naar ${doel.name}`); }
+  catch { melding('Versturen lukt nu niet. Probeer het opnieuw.', true); }
+}
+async function openGroet() {
+  let d = stuurders();
+  if (!d) { d = document.createElement('dialog'); d.id = 'groet'; d.innerHTML = '<div class="vak"></div><p class="melding" role="status"></p>'; document.body.append(d); }
+  melding(''); d.showModal(); venster();
+  const r = await mensen(); if (r && JSON.stringify(r) !== JSON.stringify(P)) { P = r; venster(); }
+}
+app.addEventListener('click', e => e.target.closest('.stuur') && openGroet());
+// Binnengekomen poppetjes komen één voor één in beeld, zonder iets te blokkeren
+function ontvang(l) { for (const g of l) if (!gehad.has(g.id)) { gehad.add(g.id); if (rijtje.length < 6) rijtje.push(g); } if (!bezig) toon(); }
+function toon() {
+  const g = rijtje.shift(); if (!g) { bezig = false; return; }
+  bezig = true;
+  const e = document.createElement('div');
+  e.className = 'binnen'; e.setAttribute('role', 'status');
+  e.innerHTML = `${poppetje(afzender(g), g.id % 2, true, g.soort)}${groetTekst(g)}`;
+  // Staat er een venster open, dan moet het poppetje daar bovenop
+  ($('dialog[open]') || document.body).append(e);
+  setTimeout(() => e.classList.add('weg'), 3200); setTimeout(() => { e.remove(); toon(); }, 3600);
 }
 
 /* ---------- schermen ---------- */
@@ -77,7 +130,15 @@ function shell(th, body, conf = 6, kop = true) {
   const nu = kop && S ? `${S.idx}.${S.sub}` : 'aanmelden', nieuw = nu !== vorig; vorig = nu;
   document.body.className = th;
   $('meta[name=theme-color]').content = { o: '#ff6400', b: '#0a2cca', w: '#ffffff' }[th];
-  app.innerHTML = `${kop && S ? `<div class="kop"><span>${esc(S.team)}</span><span>${S.step.qid && S.step.qid < 99 ? `${S.step.qid} van 23` : ''}</span></div>` : ''}<main class="${nieuw ? 'in' : ''}">${body}</main><div class="voet">${confetti(th, conf, (S?.idx || 0) + 3)}${logo(th)}</div>`;
+  app.innerHTML = `${kop && S ? `<div class="kop"><span>${esc(S.team)}</span><span>${S.step.qid && S.step.qid < 99 ? `${S.step.qid} van 23` : ''}</span></div>` : ''}<main class="${nieuw ? 'in' : ''}">${body}</main><div class="voet">${confetti(th, conf, (S?.idx || 0) + 3)}${logo(th)}</div>${kop && S ? '<button class="stuur" hidden></button>' : ''}`;
+  knop();
+}
+// Wie won de ronde? Pas bekend als de stand helemaal is onthuld
+function rondewinst() {
+  const w = S.rondewinst; if (!w) return '';
+  const n = w.teams.map(t => esc(t.name)), ik = w.teams.some(t => t.id === S.me || t.name === S.team), d = P.filter(p => w.teams.some(t => t.id === p.team));
+  const tekst = n.length > 1 ? `${n.slice(0, -1).join(', ')} en ${n.at(-1)} winnen` : ik ? 'Jullie winnen' : `${n[0]} wint`;
+  return `<div class="kaart winst1"><b>${tekst} ronde&nbsp;${w.n}!</b><span>Met ${punten(w.punten)}${n.length > 1 ? ' per team' : ''}</span>${d.length ? dansers(d) : ''}</div>`;
 }
 function joinScreen(msg = '') {
   shell('b', `<h1>De grote <span style="white-space:nowrap">VVD-quiz</span> van 2026.</h1><form id="join" class="velden"><label><span>Hoe heet jullie team?</span><input name="n" maxlength="24" autocomplete="off" required placeholder="Teamnaam" enterkeyhint="go"></label><p class="fout" role="alert">${esc(msg)}</p><button class="knop">Doe mee</button></form><p>Eén telefoon per team is genoeg.</p>`, 8, false);
@@ -105,9 +166,9 @@ function ronde() {
 function render() {
   const s = S.step, th = s.theme;
   if (s.kind === 'lobby') return lobby(th);
-  if (s.kind === 'round') return shell(th, `${pijl(th, s.n, 'groot')}<h1>${esc(s.title).replace(': ', ':<br>')}</h1><p class="pt" style="font-size:20px">${esc(s.info)}</p>`, 9);
+  if (s.kind === 'round') return shell(th, `${pijl(th, s.n, 'groot')}<h1>${esc(s.title).replace(': ', ':<br>')}</h1><p class="pt" style="font-size:20px">${esc(s.info)}</p>${rondewinst()}`, 9);
   if (s.kind === 'wait') return shell(th, `<h1>Tijd is om.</h1><p style="font-size:22px">Ronde ${s.n} zit erop. We gaan de antwoorden bekijken.</p>`, 9);
-  if (s.kind === 'stand' || (s.kind === 'final' && S.geheim)) return shell(th, `<h2>${s.kind === 'final' ? 'De einduitslag.' : esc(s.title)}</h2>${geheim()}${S.standings.length ? standHtml(S.standings, S.me) : ''}${ronde()}`, 7);
+  if (s.kind === 'stand' || (s.kind === 'final' && S.geheim)) return shell(th, `<h2>${s.kind === 'final' ? 'De einduitslag.' : esc(s.title)}</h2>${geheim()}${rondewinst()}${S.standings.length ? `${s.kind === 'stand' ? '<h3 class="rondekop">Jullie plek</h3>' : ''}${standHtml(S.standings, S.me)}` : ''}${ronde()}`, 7);
   if (s.kind === 'final') { const w = S.standings.filter(t => t.rank === 1), ik = w.some(t => t.id === S.me), d = P.filter(p => w.some(t => t.id === p.team)); if (!P.length) haalMensen(); return shell(th, `<h1>${ik ? 'Hoera, jullie winnen!' : 'Hoera, we hebben winnaars!'}</h1>${d.length ? dansers(d) : ''}${standHtml(S.standings, S.me, true)}${ronde()}<p style="font-size:21px">Bedankt voor een mooi jaar. Proost!</p>`, 14); }
   const head = `<div class="vraag kort">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${s.qid === 99 ? 'Gelijkspel' : 'Vraag ' + s.qid}</h2></div>`;
   if (s.kind === 'a') {

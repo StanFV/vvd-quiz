@@ -11,7 +11,8 @@ await m('goto',{idx:1});await rpc('quiz_answer',T.Een,1,'["1948"]').catch(()=>{}
 for(const [n,l] of Object.entries({Een:[[3,3],[4,2]],Twee:[[3,3]],Drie:[[4,2]],Vier:[[4,2]]}))for(const [q,p] of l)await punt(n,q,p);
 await m('goto',{idx:st1});
 for(const [sub,g,wie] of [[0,3,['Vijf']],[1,2,['Drie','Vier','Vijf']],[2,1,['Twee','Drie','Vier','Vijf']],[3,0,['Een','Twee','Drie','Vier','Vijf']]]){
- const p=await scherm(),t=await speler('Een');assert.equal(p.sub,sub);assert.equal(p.geheim,g);assert.equal(p.aantal,5);assert.deepEqual(namen(p),wie);assert.deepEqual(namen(t),wie);
+ const p=await scherm(),t=await speler('Een');assert.equal(p.sub,sub);assert.equal(p.geheim,g);assert.equal(p.aantal,5);assert.deepEqual(namen(p),wie);assert.equal(t.geheim,g);assert.deepEqual(namen(t),g?[]:['Een']);assert.equal(!!t.rondewinst,!g);assert.equal(!!p.rondewinst,!g);if(sub===1)assert.deepEqual(namen(await speler('Vier')),['Vier']);
+ 
  if(g){assert(!JSON.stringify(p).includes('Een'));assert.equal((await m()).step.subs,3)}
  assert.equal((await m()).standings.length,5);if(g)await stap('next')}
 // Terug en weer vooruit: de vorige stap van de volgende ronde is de hele stand

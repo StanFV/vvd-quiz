@@ -85,3 +85,11 @@ body.stil{cursor:none}body.stil #vol{opacity:0;pointer-events:none}
 #geluid{position:fixed;right:22px;top:74px;z-index:8;background:#fff;color:var(--blauw);transition:opacity .3s}
 body.stil:not(.doof) #geluid{opacity:0;pointer-events:none}
 body.w #vol,body.w #geluid{background:var(--blauw);color:#fff}
+
+/* emoji van de teams, boven op het doek */
+#groeten{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;pointer-events:none;z-index:3}
+.groet{position:absolute;bottom:14px;width:430px;display:flex;flex-direction:column;align-items:center;--pop:#0a2cca;animation:erin .55s cubic-bezier(.2,1.5,.4,1) both}
+.groet .pop3{width:250px}.groet p{max-width:100%;margin-bottom:34px;background:#fff;color:var(--blauw);border:5px solid var(--blauw);box-shadow:9px 9px 0 var(--oranje);padding:14px 24px;font-size:28px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.groet b{display:block;font-size:50px;line-height:1.05}.groet.weg{animation:eruit .4s ease-in both}
+.groet.laag{flex-direction:row-reverse;justify-content:flex-end;gap:6px;bottom:8px}.groet.laag .pop3{width:118px;flex:none}.groet.laag p{margin:0;min-width:0;padding:8px 14px;font-size:21px;text-align:left;border-width:4px;box-shadow:6px 6px 0 var(--oranje)}.groet.laag b{font-size:34px}
+.o .groet p{box-shadow:9px 9px 0 var(--blauw)}

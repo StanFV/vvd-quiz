@@ -1,10 +1,10 @@
 import { rpc, esc, $, store, pijl, logo, confetti, punten, PT } from './common.js';
 import qrcode from './qrcode.mjs';
-import { dansers, mensen } from './poppetje.js';
+import { dansers, mensen, poppetje, afzender, groetTekst } from './poppetje.js';
 import * as geluid from './geluid.js';
 const doek = $('#doek');
 let S = null, rev = 0, fails = 0, end = null, bezig = false, namen = '', P = [];
-const schaal = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); doek.style.transform = `scale(${k}) translate(-50%,-50%)`; };
+const schaal = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); for (const e of [doek, $('#groeten')]) e.style.transform = `scale(${k}) translate(-50%,-50%)`; };
 addEventListener('resize', schaal); schaal();
 
 async function poll() {
@@ -13,18 +13,30 @@ async function poll() {
     const r = await rpc('quiz_screen', { p_rev: rev });
     fails = 0; $('#off').hidden = true;
     end = r.left != null ? Date.now() + r.left * 1000 : null;
+    ontvang(r.groeten || []); delete r.groeten;
     if (!r.same) {
       const was = S;
-      const oud = S && JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners]);
+      const oud = S && JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners, S.rondewinst]);
       const net = !!was && was.idx === r.idx && r.geheim < was.geheim;
-      S = { ...S, ...r, standings: r.standings, winners: r.winners, geheim: r.geheim, aantal: r.aantal, net }; rev = r.rev;
-      if (oud !== JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners])) { namen = ''; teken(); klink(was); }
+      S = { ...S, ...r, standings: r.standings, winners: r.winners, geheim: r.geheim, aantal: r.aantal, rondewinst: r.rondewinst, net }; rev = r.rev;
+      if (oud !== JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners, S.rondewinst])) { namen = ''; teken(); klink(was); }
     } else Object.assign(S, { teams: r.teams, done: r.done, names: r.names });
     bij();
   } catch { if (++fails > 4) $('#off').hidden = false; }
   bezig = false;
 }
 setInterval(poll, 1000); poll();
+// Emoji's van de teams springen onderin beeld, hooguit vier tegelijk en elk op een eigen plek.
+// Bij een vraag of antwoord zijn ze klein, zodat iedereen alles kan blijven lezen
+const gehad = new Set(), rijtje = [], bezet = [0, 0, 0, 0];
+function ontvang(l) { for (const g of l) if (!gehad.has(g.id)) { gehad.add(g.id); if (rijtje.length < 12) rijtje.push(g); } toon(); }
+function toon() {
+  while (rijtje.length && bezet.includes(0)) {
+    const vrij = bezet.flatMap((b, i) => b ? [] : [i]), i = vrij[Math.floor(Math.random() * vrij.length)], g = rijtje.shift(), e = document.createElement('div');
+    bezet[i] = 1; e.className = ['q', 'a'].includes(S?.step.kind) ? 'groet laag' : 'groet'; e.style.left = 60 + i * 455 + 'px'; e.innerHTML = groetTekst(g) + poppetje(afzender(g), g.id % 2, true, g.soort);
+    $('#groeten').append(e); setTimeout(() => e.classList.add('weg'), 4200); setTimeout(() => { e.remove(); bezet[i] = 0; toon(); }, 4600);
+  }
+}
 const DANS = ['lobby', 'stand', 'final'];
 async function haalMensen() {
   const r = await mensen(); if (!r || JSON.stringify(r) === JSON.stringify(P)) return;
@@ -83,6 +95,11 @@ function podium() {
   const kol = Math.ceil(rest.length / 9);
   return `<div class="mid laag"><div class="erepodium ${rest.length ? 'metrest' : ''}" style="--breed:${breed}px"><div class="treden">${plekken.map(vak).join('')}</div>${rest.length ? `<ol class="stand rest ${kol > 1 ? 'smal' : ''}" style="grid-template-columns:repeat(${kol},minmax(0,1fr));grid-template-rows:repeat(${Math.ceil(rest.length / kol)},auto)">${rest.map(t => `<li><b>${t.rank}</b><span>${esc(t.name)}</span><strong>${t.points}</strong></li>`).join('')}</ol>` : ''}</div></div>`;
 }
+function gewonnen() {
+  const w = S.rondewinst; if (!w) return '';
+  const n = w.teams.map(t => esc(t.name));
+  return `<p class="teller pop">${n.length > 3 ? `${n.length} teams winnen` : n.length > 1 ? `${rij(n)} winnen` : `${n[0]} wint`} ronde ${w.n} met ${punten(w.punten)}</p>`;
+}
 function teken() {
   const s = S.step, th = s.theme, zaad = S.idx + 3;
   document.body.classList.remove('o', 'b', 'w'); document.body.classList.add(th);
@@ -94,7 +111,7 @@ function teken() {
     h = `<div class="lob ${dans ? 'klein2' : ''}"><div><h1>De grote<br>VVD-quiz<br>van 2026.</h1><p>Scan de code of ga naar<strong>${esc(location.host)}</strong></p></div><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div></div><div class="onder ${dans ? 'dans' : ''}"><div class="${dans ? 'vloer' : 'namen'}" id="namen"></div>${logo(th)}</div>`;
   } else if (s.kind === 'round') h = `<div class="ronde"><div><h1>${esc(s.title).replace(': ', ':<br>')}</h1><p class="pt">${esc(s.info)}</p></div>${pijl(th, s.n, 'groot')}</div>${onder('', 12)}`;
   else if (s.kind === 'wait') h = `<div class="mid"><h1>Tijd is om.</h1><p class="sub2">We bekijken de antwoorden van ronde ${s.n}.</p></div>${onder('', 14)}`;
-  else if (s.kind === 'stand') h = `<h2 class="kort">${esc(s.title)}</h2>${podium()}${onder()}`;
+  else if (s.kind === 'stand') h = `<h2 class="kort">${esc(s.title)}</h2>${podium()}${onder(gewonnen())}`;
   else if (s.kind === 'final') h = `<h2 class="kort">${S.geheim ? 'De einduitslag.' : esc(s.title)}</h2>${podium()}${onder('<p class="teller">' + (S.geheim ? 'Wie wint de VVD-quiz van 2026?' : 'Bedankt voor een mooi jaar. Proost!') + '</p>', S.geheim ? 7 : 14)}`;
   else {
     const kop = `<div class="kop2">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${esc(s.q.title)}</h2></div>`;

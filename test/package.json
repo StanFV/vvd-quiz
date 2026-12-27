@@ -2,6 +2,6 @@
   "name": "vvd-quiz-test",
   "private": true,
   "type": "module",
-  "scripts": { "seed": "python3 seed.py", "logic": "node logic.mjs && node deelnemers.mjs && node onthulling.mjs", "load": "node load.mjs", "server": "node server.mjs", "e2e": "node e2e.mjs", "dans": "node dans.mjs", "scherm": "node scherm.mjs", "stand": "node stand.mjs", "onderdelen": "node onderdelen.mjs" },
+  "scripts": { "seed": "python3 seed.py", "logic": "node logic.mjs && node deelnemers.mjs && node onthulling.mjs && node groeten.mjs", "load": "node load.mjs", "server": "node server.mjs", "e2e": "node e2e.mjs", "dans": "node dans.mjs", "scherm": "node scherm.mjs", "stand": "node stand.mjs", "emoji": "node emoji.mjs", "onderdelen": "node onderdelen.mjs" },
   "dependencies": {"@electric-sql/pglite":"0.6.4","playwright":"1.66.1"}
 }
