@@ -22,7 +22,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 
 | Bestand | Wat het doet |
 |---|---|
-| `public/index.html`, `public/speler.js` | Portaal voor teams |
+| `public/index.html`, `public/speler.js` | Portaal voor teams. Toont bewust alleen "Vraag 6" en de invulvelden, nooit de vraag zelf, foto's of hints. Die staan op het grote scherm |
 | `public/quizmaster.html`, `public/quizmaster.js` | Portaal voor de quizmaster |
 | `public/presentatie.html`, `.js`, `.css` | Groot scherm. Vast doek van 1920 x 1080 dat meeschaalt |
 | `public/common.js` | Gedeeld: API-aanroep, pijl, logo, confetti, antwoorden, stand |
