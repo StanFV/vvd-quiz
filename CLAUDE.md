@@ -71,7 +71,7 @@ Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren
 
 **Vraagnummers:** de speler ziet `nr` en `van` uit `quiz.steps.pub`, niet `qid`. De ronde VVD-iconen heeft `qid` 24 t/m 33 en staat voor Muziek.
 
-**Fragmenten:** staat er een `v` in `ans.show` (het id van een YouTube-video), dan krijgt het antwoord een extra klik die het fragment op het grote scherm speelt. Het id gaat pas bij het antwoord mee, want de titel van een video kan het antwoord verraden. De quizmaster heeft een link als reserve.
+**Fragmenten:** staat er een `v` in `ans.show` (het id van een YouTube-video), dan staat de video op het grote scherm naast het antwoord. Een extra klik van de quizmaster start hem. Het id gaat pas bij het antwoord mee, want de titel van een video kan het antwoord verraden. De quizmaster heeft een link als reserve.
 
 **Onthulling:** bij elke tussenstand en de einduitslag klikt de quizmaster plek 3, 2 en 1 los open. Het aantal substappen komt uit `quiz.subs()` en hangt af van het aantal plekken in de top 3 (gedeelde plekken gaan samen open). `quiz.reveal_json()` stuurt teams op een geheime plek niet mee naar telefoons en presentatie, alleen het aantal in `geheim`. De quizmaster ziet alles al.
 
