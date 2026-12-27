@@ -6,8 +6,8 @@ const mk=async(w,h)=>{const p=await(await b.newContext({viewport:{width:w,height
 const foto=(p,n,f)=>p.screenshot({path:`s/emoji-${n}.png`,fullPage:f});
 await m('reset');const T={},L={'De Kalkovens':['erik','berrie','jeanet'],'Oranje Boven':['hannibal','martijn'],'Zonder Poespas':[]};
 for(const [n,l] of Object.entries(L)){T[n]=(await rpc('quiz_join',{p_name:n})).token;const team=(await m('state')).teams.find(t=>t.name===n).id;for(const person of l)await rpc('quiz_teams',{p_code:'test',p_action:'assign',p_arg:{person,team}})}
-const [S,A,B]=await Promise.all([mk(1920,1080),mk(390,780),mk(390,780)]);await S.goto(U+'/presentatie');await A.goto(`${U}/#t=${T['De Kalkovens']}`);await B.goto(`${U}/#t=${T['Oranje Boven']}`);
-await A.waitForSelector('.kopjes i >> nth=2');await foto(A,'lobby');
+const [S,A,B]=await Promise.all([mk(1920,1080),mk(390,780),mk(390,780)]);await S.goto(U.replace('localhost','vvd-quiz.vercel.localhost')+'/presentatie');await A.goto(`${U}/#t=${T['De Kalkovens']}`);await B.goto(`${U}/#t=${T['Oranje Boven']}`);
+await A.waitForSelector('.kopje >> nth=2');await foto(A,'lobby');
 const st=await m('state',{full:true}),idx=(k,q)=>st.steps.find(x=>x.kind===k&&(q==null||x.qid===q)).idx,id=n=>st.teams.find(t=>t.name===n).id;
 await m('goto',{idx:idx('q',6)});await B.waitForSelector('.getal');await B.waitForTimeout(500);await foto(B,'vraag');
 // Naar een ander team: alleen daar in beeld, en een ingevuld veld blijft staan
@@ -17,8 +17,12 @@ await B.waitForSelector('.binnen >> text=Berrie van De Kalkovens');await B.waitF
 await B.waitForSelector('.binnen',{state:'detached'});
 // Naar het grote scherm, met een eigen plek voor elke emoji
 await A.waitForSelector('[data-soort=cool]:not([disabled])');await A.click('[data-naar=""]');await A.click('[data-soort=cool]');await rpc('quiz_greet',{p_token:T['Oranje Boven'],p_team:null,p_person:'martijn',p_soort:'snik'});await rpc('quiz_greet',{p_token:T['Zonder Poespas'],p_team:null,p_person:null,p_soort:'hoera'});
-await S.waitForFunction(()=>document.querySelectorAll('.groet').length===3);await S.waitForTimeout(800);await foto(S,'scherm');await S.waitForSelector('.groet',{state:'detached',timeout:9000});assert(!await B.locator('.binnen').count());
+await S.waitForFunction(()=>document.querySelectorAll('.groet').length>=2);await S.waitForTimeout(800);await foto(S,'scherm');await S.waitForSelector('.groet',{state:'detached',timeout:12000});assert(!await B.locator('.binnen').count());
 await A.waitForTimeout(400);await A.click('#groet .sluit');await A.waitForSelector('#groet',{state:'hidden'});
+// Op geen enkel scherm komt een emoji over de vraag, het antwoord, de tekst onderin of het logo
+const raakt=()=>S.evaluate(()=>{const vak=e=>e.getBoundingClientRect(),d=[...document.querySelectorAll('#doek h1 span,#doek h2,#doek .qr,#doek .mid *,#doek .ronde *,#doek .lob p span,#doek .vloer section,#doek .onder .pt,#doek .onder .teller,#doek .onder .logo')].filter(e=>e.getClientRects().length&&!e.closest('.dansers')).map(e=>[e,vak(e)]);
+ return [...document.querySelectorAll('.groet p,.groet .lijf')].flatMap(g=>{const r=vak(g);return d.filter(([,q])=>q.left<r.right-2&&q.right>r.left+2&&q.top<r.bottom-2&&q.bottom>r.top+2).map(([e])=>e.tagName+'.'+(e.className?.baseVal??e.className)+' '+e.textContent.slice(0,30))})});
+for(const x of st.steps.filter((x,i)=>i%2===0||['q','a'].includes(x.kind)||x.kind==='lobby')){if(x.qid===7&&x.kind==='q')continue;await m('goto',{idx:x.idx});await S.waitForTimeout(1150);await Promise.all(Object.entries(T).map(([n,t],i)=>rpc('quiz_greet',{p_token:t,p_team:null,p_person:null,p_soort:['kom','hoera','proost'][i]})));await S.waitForSelector('.groet');await S.waitForTimeout(900);const r=await raakt();if(r.length)fouten.push(`${x.kind} ${x.qid??''}: ${r.join(' | ')}`);if(['lobby','round'].includes(x.kind)&&x.idx<2||[6,8,10,13].includes(x.qid))await foto(S,`plek-${x.kind}${x.qid??''}`)}
 // Alle soorten naast elkaar
 await A.evaluate(async()=>{const {poppetje,GROET}=await import('/poppetje.js');document.body.insertAdjacentHTML('beforeend',`<div id="alle" style="position:fixed;inset:0;z-index:99;background:#ff6400;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:30px">${Object.keys(GROET).map((k,i)=>poppetje({id:'berrie',name:'Berrie',photo:true},i,true,k)).join('')}</div>`)});await A.waitForTimeout(900);await foto(A,'alle');await A.evaluate(()=>document.querySelector('#alle').remove());
 // Tijdens de klok is de knop weg

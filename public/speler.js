@@ -1,5 +1,5 @@
 import { rpc, esc, $, $$, store, pijl, logo, confetti, punten, PT, answerHtml, standHtml, nummer, isOpdracht } from './common.js';
-import { dansers, mensen, poppetje, voornaam, GROET, afzender, groetTekst } from './poppetje.js';
+import { dansers, mensen, poppetje, kopje, voornaam, GROET, afzender, groetTekst } from './poppetje.js';
 const app = $('#app');
 const m = location.hash.match(/^#t=([0-9a-f-]{36})$/);
 if (m) { store.set('quiz-token', m[1]); history.replaceState(null, '', '/'); }
@@ -64,7 +64,8 @@ document.addEventListener('visibilitychange', () => document.hidden ? flush() : 
 
 /* ---------- wie zit er in welk team ---------- */
 async function haalMensen() {
-  if (document.hidden || !token || !DANS.includes(S?.step.kind)) return;
+  // Buiten de schermen met poppetjes hoeft het maar één keer, voor de gezichten op de knop
+  if (document.hidden || !token || !S || (P.length && !DANS.includes(S.step.kind))) return;
   const r = await mensen(), oud = JSON.stringify(P); P = r || P;
   if (oud !== JSON.stringify(P)) { if (DANS.includes(S?.step.kind)) render(); venster(); knop(); }
 }
@@ -85,7 +86,7 @@ const stuurders = () => $('#groet');
 function knop() {
   const k = $('.stuur'); if (!k) return; k.hidden = klokt(); if (k.hidden) return;
   const l = eigen(), sleutel = l.map(p => p.id).join(); if (k.dataset.wie === sleutel) return;
-  k.dataset.wie = sleutel; k.innerHTML = `<span class="kopjes">${l.slice(0, 3).map((p, i) => `<i>${poppetje(p, i, false)}</i>`).join('')}</span>Stuur een emoji`;
+  k.dataset.wie = sleutel; k.innerHTML = `<span class="kopjes">${l.slice(0, 3).map(kopje).join('')}</span><span>Stuur een emoji</span>`;
 }
 function venster() {
   const d = stuurders(); if (!d?.open || !S) return;

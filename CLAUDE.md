@@ -41,6 +41,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/007_quizmaster_deelt_in.sql` | Teams kiezen niet meer zelf hun leden, alleen de quizmaster deelt in |
 | `supabase/migrations/008_aanmelden_slot.sql` | Slotje: aanmelden open of dicht (`quiz.state.open`). Vervangt `quiz_join` en `quiz_teams` |
 | `supabase/migrations/009_groeten_en_rondewinst.sql` | Emoji sturen, winnaar van de ronde. Vervangt `quiz_player` en `quiz_screen` |
+| `supabase/migrations/010_opdrachten.sql` | Vier opdrachten voor de tussenstand van ronde 2 t/m 5. Verschuift `quiz.steps`, dus alleen uitvoeren als er geen quiz loopt. Vervangt `quiz_answer`, `quiz_player`, `quiz_master` en `quiz_screen` |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
 | `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML |
 | `test/` | Lokale server en tests |
@@ -62,11 +63,13 @@ Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren
 
 **Meelopen:** `quiz.state` heeft één rij met de huidige stap (`idx`), de substap (`sub`, voor hints en de klok) en een teller (`rev`). Telefoons en de presentatie vragen elke seconde de stand op. Is `rev` gelijk gebleven, dan krijgen ze een kort antwoord. Verhoog `rev` dus altijd als je `quiz.state` met de hand aanpast.
 
-**Volgorde:** `quiz.steps` heeft 67 stappen: aanmelden, per ronde een titel, de vragen, "Tijd is om", de antwoorden en een tussenstand, en daarna de gelijkspelvraag (`qid` 99) en de einduitslag. De gelijkspelvraag wordt overgeslagen als er één winnaar is.
+**Volgorde:** `quiz.steps` heeft 75 stappen: aanmelden, per ronde een titel, de vragen, "Tijd is om", de antwoorden en een tussenstand, en daarna de gelijkspelvraag (`qid` 99) en de einduitslag. De gelijkspelvraag wordt overgeslagen als er één winnaar is.
+
+**Opdrachten:** `qid` 101 t/m 104, met een uitroepteken in de pijl in plaats van een nummer. Bij type `opdracht` (Het schandaal, De hoofdelijke stemming, Hard van horen) geeft de quizmaster zelf de punten. De substappen hangen af van het aantal teams (`quiz.subs()`), en `quiz.beurt()` zegt wie er aan de beurt is. De geheime tekst staat in `ans.items` en gaat wel naar het grote scherm, maar nooit naar een telefoon. Bij type `raden` (Ken je teamgenoot) vult eerst één teamgenoot in (`zelf`), daarna gokt het team (`gok`) en de app telt de punten.
 
 **Onthulling:** bij elke tussenstand en de einduitslag klikt de quizmaster plek 3, 2 en 1 los open. Het aantal substappen komt uit `quiz.subs()` en hangt af van het aantal plekken in de top 3 (gedeelde plekken gaan samen open). `quiz.reveal_json()` stuurt teams op een geheime plek niet mee naar telefoons en presentatie, alleen het aantal in `geheim`. De quizmaster ziet alles al.
 
-**Emoji:** een team stuurt een poppetje van een eigen teamlid. Groeten staan in `quiz.groeten` en gaan ook mee in het korte antwoord, dus `rev` verandert niet. Hooguit één per twee seconden per team en niet tijdens de vraag met de klok. Een nieuwe soort voeg je toe in `quiz_greet` en in `GROET` in `poppetje.js`.
+**Emoji:** een team stuurt een poppetje van een eigen teamlid. Groeten staan in `quiz.groeten` en gaan ook mee in het korte antwoord, dus `rev` verandert niet. Hooguit één per twee seconden per team en niet tijdens de vraag met de klok. Op het grote scherm komen ze alleen in vrije ruimte, zie `plekken()` in `presentatie.js`. Een nieuwe soort voeg je toe in `quiz_greet` en in `GROET` in `poppetje.js`.
 
 **Spanning:** een telefoon krijgt nooit punten of voortgang van een ander team, tot de einduitslag. Wel wie de ronde won (`quiz.round_winners()`), zodra de tussenstand helemaal is onthuld.
 
@@ -80,6 +83,8 @@ Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren
 | `choice`, `tf`, `match`, `numbers` | 5 en 15, 16, 10, 6 | 1 per goed onderdeel |
 | `hint` | 3 | Eén gok per hint. De eerste goede gok telt: 3, 2 of 1 punt |
 | `list` | 7 | 60 seconden, 3 punten voor het team met de meeste kernen |
+| `opdracht` | 101, 103, 104 | Quizmaster geeft 0 t/m 3 punten |
+| `raden` | 102 | 1 per goede gok over een teamgenoot |
 | `closest` | 8, 99 | 1 punt voor wie het dichtstbij zit (99 beslist alleen gelijkspel) |
 
 **Nakijken:** per onderdeel staat in `ans.parts` een patroon (`re`) en/of een lijst goede antwoorden (`any`). Hoofdletters, accenten en leestekens tellen niet mee en kleine typfouten mogen. De quizmaster kan punten aanpassen, dat komt in `quiz.overrides`. Het resultaat wordt bij het opslaan bewaard in `quiz.answers.hits`. Verander je later wat goed is, dan worden bestaande antwoorden niet opnieuw nagekeken.
@@ -96,7 +101,7 @@ npm run server    # app op http://localhost:4173, quizmastercode "test"
 npm run e2e       # speelt de hele quiz met twee telefoons, met de server aan
 ```
 
-Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run dans` test het indelen van de teams en de poppetjes. `npm run stand` test de onthulling en het geluid. `npm run emoji` test het sturen van emoji en de winnaar van de ronde. `npm run onderdelen` test de keuzelijsten en vensters. `npm run scherm` bekijkt de presentatie met twaalf teams. `npm run load` meet de snelheid met twaalf teams.
+Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run dans` test het indelen van de teams en de poppetjes. `npm run stand` test de onthulling en het geluid. `npm run emoji` test het sturen van emoji en de winnaar van de ronde. `npm run onderdelen` test de keuzelijsten en vensters. `npm run scherm` bekijkt de presentatie met twaalf teams. `npm run opdrachten` bekijkt de opdrachten met drie teams (`N` is een eigen lijst teamnamen). `npm run load` meet de snelheid met twaalf teams.
 
 ## Iets aanpassen
 
@@ -104,12 +109,12 @@ Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pa
 
 **Een vraag of antwoord:**
 1. Pas `test/seed.py` aan en draai `npm run seed`. Dat schrijft `002_vragen.sql` opnieuw.
-2. Draai `npm run logic` en werk zo nodig de antwoorden in `test/logic.mjs` bij. Het totaal hoort 47 punten te zijn, dat controleert `seed.py`.
+2. Draai `npm run logic` en werk zo nodig de antwoorden in `test/logic.mjs` bij. Het totaal hoort 47 punten te zijn, zonder de opdrachten. Dat controleert `seed.py`.
 3. Een push verandert **de live database niet**. Werk daar de rij in `quiz.questions` bij (`pub` en `ans`), alleen als er geen quiz loopt.
 
 **Een deelnemer of foto:** knip het hoofd uit met `python3 hoofden.py naam=foto.jpg` en voeg in een nieuwe migratie een rij toe aan `quiz.people` (of zet `photo` op `true`). Zonder foto krijgt iemand een hoofd met initialen. De quizmaster kan ook in de app mensen toevoegen.
 
-**De database:** voeg een nieuwe migratie toe (`010_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+**De database:** voeg een nieuwe migratie toe (`011_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
 
 **De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
 
