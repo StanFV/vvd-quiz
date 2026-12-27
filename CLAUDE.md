@@ -41,6 +41,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/007_quizmaster_deelt_in.sql` | Teams kiezen niet meer zelf hun leden, alleen de quizmaster deelt in |
 | `supabase/migrations/008_aanmelden_slot.sql` | Slotje: aanmelden open of dicht (`quiz.state.open`). Vervangt `quiz_join` en `quiz_teams` |
 | `supabase/migrations/009_groeten_en_rondewinst.sql` | Emoji sturen, winnaar van de ronde. Vervangt `quiz_player` en `quiz_screen` |
+| `supabase/migrations/010_groet_naar_iedereen.sql` | Een emoji zonder `p_team` gaat naar het grote scherm en alle andere teams |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
 | `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML |
 | `test/` | Lokale server en tests |
@@ -54,7 +55,7 @@ Supabase-project `VVD-quiz` (ref `sopxapzhpccdmelcadxi`). Alle tabellen staan in
 - `quiz_answer(p_token, p_qid, p_value)` slaat een antwoord op en kijkt het meteen na
 - `quiz_master(p_code, p_action, p_arg)` met acties `state`, `next`, `prev`, `goto`, `points`, `remove`, `reset`
 - `quiz_screen(p_rev)` geeft het scherm voor de presentatie. Openbaar en zonder token, dus zet hier nooit iets in wat spelers nog niet mogen zien
-- `quiz_greet(p_token, p_team, p_person, p_soort)` stuurt een emoji naar een ander team, of naar het grote scherm als `p_team` leeg is
+- `quiz_greet(p_token, p_team, p_person, p_soort)` stuurt een emoji naar een ander team, of naar het grote scherm en alle andere teams als `p_team` leeg is
 - `quiz_people()` geeft alle deelnemers met hun team. Openbaar, dus zonder tokens
 - `quiz_teams(p_code, p_action, p_arg)` waarmee alleen de quizmaster deelnemers indeelt, en het aanmelden open of dicht zet, met acties `state`, `open`, `assign`, `team`, `guest`, `unguest`
 
@@ -66,7 +67,7 @@ Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren
 
 **Onthulling:** bij elke tussenstand en de einduitslag klikt de quizmaster plek 3, 2 en 1 los open. Het aantal substappen komt uit `quiz.subs()` en hangt af van het aantal plekken in de top 3 (gedeelde plekken gaan samen open). `quiz.reveal_json()` stuurt teams op een geheime plek niet mee naar telefoons en presentatie, alleen het aantal in `geheim`. De quizmaster ziet alles al.
 
-**Emoji:** een team stuurt een poppetje van een eigen teamlid. Groeten staan in `quiz.groeten` en gaan ook mee in het korte antwoord, dus `rev` verandert niet. Hooguit één per twee seconden per team en niet tijdens de vraag met de klok. Op het grote scherm komen ze alleen in vrije ruimte, zie `plekken()` in `presentatie.js`. Een nieuwe soort voeg je toe in `quiz_greet` en in `GROET` in `poppetje.js`.
+**Emoji:** één tik op de knop stuurt een poppetje van een eigen teamlid naar iedereen, zonder keuzes. De telefoon wisselt zelf af (`kies()` in `speler.js`). Groeten staan in `quiz.groeten` en gaan ook mee in het korte antwoord, dus `rev` verandert niet. Hooguit één per twee seconden per team en niet tijdens de vraag met de klok. Op het grote scherm komen ze alleen in vrije ruimte, zie `plekken()` in `presentatie.js`. Een nieuwe soort voeg je toe in `quiz_greet` en in `GROET` in `poppetje.js`.
 
 **Spanning:** een telefoon krijgt nooit punten of voortgang van een ander team, tot de einduitslag. Wel wie de ronde won (`quiz.round_winners()`), zodra de tussenstand helemaal is onthuld.
 
@@ -109,7 +110,7 @@ Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pa
 
 **Een deelnemer of foto:** knip het hoofd uit met `python3 hoofden.py naam=foto.jpg` en voeg in een nieuwe migratie een rij toe aan `quiz.people` (of zet `photo` op `true`). Zonder foto krijgt iemand een hoofd met initialen. De quizmaster kan ook in de app mensen toevoegen.
 
-**De database:** voeg een nieuwe migratie toe (`010_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+**De database:** voeg een nieuwe migratie toe (`011_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
 
 **De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
 

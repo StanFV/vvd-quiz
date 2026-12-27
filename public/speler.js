@@ -51,7 +51,7 @@ async function poll() {
       if (r.step.kind === 'q' && q && !r.mine && ander && !dirty[q] && !sending[q]) delete draft[q];
       if (!zelfde) { render(nieuw); if (ander) scrollTo(0, 0); }
     }
-    if (lijst) { if (S?.step.kind === 'lobby') render(); venster(); }
+    if (lijst) { if (S?.step.kind === 'lobby') render(); }
     knop();
     if (Object.values(dirty).some(Boolean)) flush();
   } catch { if (++fails > 2) $('#off').hidden = false; }
@@ -65,7 +65,7 @@ async function haalMensen() {
   // Buiten de schermen met poppetjes hoeft het maar één keer, voor de gezichten op de knop
   if (document.hidden || !token || !S || (P.length && !DANS.includes(S.step.kind))) return;
   const r = await mensen(), oud = JSON.stringify(P); P = r || P;
-  if (oud !== JSON.stringify(P)) { if (DANS.includes(S?.step.kind)) render(); venster(); knop(); }
+  if (oud !== JSON.stringify(P)) { if (DANS.includes(S?.step.kind)) render(); knop(); }
 }
 setInterval(haalMensen, 3000);
 const DANS = ['lobby', 'round', 'stand', 'final'];
@@ -75,53 +75,47 @@ function lobby(th) {
   shell(th, `<h1>Jullie doen mee!</h1>${e.length ? dansers(e) : ''}<p style="font-size:22px">${e.length ? `Dit is ${esc(S.team)}. De quiz start zodra de quizmaster doorklikt.` : `${esc(S.team)} staat klaar. De quizmaster deelt de teams zo in.`}</p>${rest.length ? `<div class="rivalen"><h2>De andere teams.</h2>${rest.map(n => { const l = leden(n); return `<section><h3>${esc(n)}</h3>${l.length ? dansers(l) : '<p>Wacht op de indeling</p>'}</section>`; }).join('')}</div>` : ''}<ul class="regels">${['De vragen staan op het grote scherm', 'Vul samen in op deze telefoon', 'Je antwoord wordt vanzelf opgeslagen', 'Na elke ronde zie je de antwoorden', 'Opzoeken is vals spelen'].map(t => `<li><img src="/img/pijl-witoranje.png" alt="">${t}</li>`).join('')}</ul>`, 9);
 }
 
-/* ---------- emoji sturen naar een ander team of het grote scherm ---------- */
-const gehad = new Set(), rijtje = []; let bezig = false, naar = null, wie = null, wacht = 0;
+/* ---------- emoji sturen: één tik, naar het grote scherm en alle andere teams ---------- */
+const gehad = new Set(), rijtje = []; let bezig = false, net = null, beurt = [], beurtWie = [];
 const klokt = () => S?.step.kind === 'q' && S.step.q.type === 'list' && S.sub === 1 && end > Date.now();
 // Zonder ingedeelde leden stuurt het team zelf, met zijn initialen als hoofd
 const eigen = () => { const l = leden(S.team); return l.length ? l : [{ id: 'team', name: S.team }]; };
-const stuurders = () => $('#groet');
+const schud = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+// Iedereen en elke soort komt een keer langs voordat er iets terugkomt
+function kies() {
+  const l = eigen(); beurtWie = beurtWie.filter(id => l.some(p => p.id === id));
+  if (!beurtWie.length) beurtWie = schud(l.map(p => p.id)); if (beurtWie.length > 1 && beurtWie[0] === net?.p.id) beurtWie.push(beurtWie.shift());
+  if (!beurt.length) beurt = schud(Object.keys(GROET)); if (beurt[0] === net?.soort) beurt.push(beurt.shift());
+  const id = beurtWie.shift(); return { p: l.find(p => p.id === id), soort: beurt.shift() };
+}
 function knop() {
   const k = $('.stuur'); if (!k) return; k.hidden = klokt(); if (k.hidden) return;
-  const l = eigen(), sleutel = l.map(p => p.id).join(); if (k.dataset.wie === sleutel) return;
-  k.dataset.wie = sleutel; k.innerHTML = `<span class="kopjes">${l.slice(0, 3).map(kopje).join('')}</span><span>Stuur een emoji</span>`;
+  const l = eigen(), vol = net && Date.now() < net.tot, sleutel = vol ? `${net.tot}${net.tekst}` : l.map(p => p.id).join(); if (k.dataset.wie === sleutel) return;
+  k.dataset.wie = sleutel; k.setAttribute('aria-disabled', !!vol);
+  k.innerHTML = vol ? `<span class="kopjes">${kopje(net.p)}</span><span>${esc(net.tekst)}</span>` : `<span class="kopjes">${l.slice(0, 3).map(kopje).join('')}</span><span>Stuur een emoji</span>`;
 }
-function venster() {
-  const d = stuurders(); if (!d?.open || !S) return;
-  const l = eigen(); if (!teams.some(t => t.id === naar)) naar = null; if (!l.some(p => p.id === wie)) wie = l[0].id;
-  const i = l.findIndex(p => p.id === wie), doel = teams.find(t => t.id === naar) || { id: null, name: 'het grote scherm' };
-  $('.vak', d).innerHTML = `<h3>Stuur een emoji.</h3><p>Waar moet hij heen?</p><div class="doelen">${[{ id: '', name: 'Het grote scherm' }, ...teams].map(t => `<button data-naar="${t.id}" aria-pressed="${t.id === (naar || '')}">${esc(t.name)}</button>`).join('')}</div>${l.length > 1 ? `<p>Wie van jullie?</p><div class="wie">${l.map((p, k) => `<button data-wie="${esc(p.id)}" aria-pressed="${p.id === wie}">${poppetje(p, k, false)}<span>${esc(voornaam(p))}</span></button>`).join('')}</div>` : ''}<p>Tik om te sturen.</p><div class="soorten">${Object.entries(GROET).map(([s, t]) => `<button data-soort="${s}">${poppetje(l[i], i, true, s)}<span>${t}</span></button>`).join('')}</div>`;
-  $$('[data-naar]', d).forEach(b => b.onclick = () => { naar = b.dataset.naar || null; melding(''); venster(); });
-  $$('[data-wie]', d).forEach(b => b.onclick = () => { wie = b.dataset.wie; venster(); });
-  $$('[data-soort]', d).forEach(b => b.onclick = () => stuur(b.dataset.soort, doel));
-  rem();
+async function stuur() {
+  if (net && Date.now() < net.tot) return;
+  const n = net = { ...kies(), tot: Date.now() + 2400 }; n.tekst = n.p.id === 'team' ? GROET[n.soort] : `${voornaam(n.p)}: ${GROET[n.soort]}`;
+  knop(); setTimeout(knop, 2420);
+  // Je eigen poppetje springt uit de knop omhoog, op weg naar de anderen
+  const e = document.createElement('div'); e.className = 'opweg'; e.innerHTML = poppetje(n.p, 0, true, n.soort); document.body.append(e); setTimeout(() => e.remove(), 1500);
+  try { const r = await rpc('quiz_greet', { p_token: token, p_team: null, p_person: n.p.id, p_soort: n.soort }); if (r.error) n.tekst = r.error.split('. ')[0]; }
+  catch { n.tekst = 'Dat lukte niet'; }
+  knop();
 }
-const melding = (t, fout) => { const e = $('.melding', stuurders()); e.textContent = t; e.classList.toggle('mis', !!fout); };
-const rem = () => $$('[data-soort]', stuurders()).forEach(b => b.disabled = Date.now() < wacht);
-async function stuur(soort, doel) {
-  if (Date.now() < wacht) return;
-  wacht = Date.now() + 2500; rem(); setTimeout(rem, 2550); melding('Onderweg');
-  try { const r = await rpc('quiz_greet', { p_token: token, p_team: doel.id, p_person: wie, p_soort: soort }); r.error ? melding(r.error, true) : melding(`✓ Verstuurd naar ${doel.name}`); }
-  catch { melding('Versturen lukt nu niet. Probeer het opnieuw.', true); }
-}
-async function openGroet() {
-  let d = stuurders();
-  if (!d) { d = document.createElement('dialog'); d.id = 'groet'; d.innerHTML = '<div class="vak"></div><p class="melding" role="status"></p>'; document.body.append(d); }
-  melding(''); d.showModal(); venster();
-  const r = await mensen(); if (r && JSON.stringify(r) !== JSON.stringify(P)) { P = r; venster(); }
-}
-app.addEventListener('click', e => e.target.closest('.stuur') && openGroet());
-// Binnengekomen poppetjes komen één voor één in beeld, zonder iets te blokkeren
-function ontvang(l) { for (const g of l) if (!gehad.has(g.id)) { gehad.add(g.id); if (rijtje.length < 6) rijtje.push(g); } if (!bezig) toon(); }
+app.addEventListener('click', e => e.target.closest('.stuur') && stuur());
+// Binnengekomen poppetjes komen één voor één in beeld, zonder iets te blokkeren.
+// Bij drukte telt alleen het nieuwste, het grote scherm laat er meer zien
+function ontvang(l) { for (const g of l) if (!gehad.has(g.id)) { gehad.add(g.id); rijtje.push(g); if (rijtje.length > 2) rijtje.shift(); } if (!bezig) toon(); }
 function toon() {
   const g = rijtje.shift(); if (!g) { bezig = false; return; }
   bezig = true;
   const e = document.createElement('div');
   e.className = 'binnen'; e.setAttribute('role', 'status');
   e.innerHTML = `${poppetje(afzender(g), g.id % 2, true, g.soort)}${groetTekst(g)}`;
-  // Staat er een venster open, dan moet het poppetje daar bovenop
-  ($('dialog[open]') || document.body).append(e);
-  setTimeout(() => e.classList.add('weg'), 3200); setTimeout(() => { e.remove(); toon(); }, 3600);
+  document.body.append(e);
+  setTimeout(() => e.classList.add('weg'), 2600); setTimeout(() => { e.remove(); toon(); }, 3000);
 }
 
 /* ---------- schermen ---------- */
