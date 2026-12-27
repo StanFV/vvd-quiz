@@ -1,4 +1,4 @@
-import { rpc, esc, $, store, pijl, logo, confetti, punten, PT } from './common.js';
+import { rpc, esc, $, store, pijl, logo, confetti, punten, PT, isOpdracht, nummer, klokStand, klokData } from './common.js';
 import qrcode from './qrcode.mjs';
 import { dansers, mensen, poppetje, afzender, groetTekst } from './poppetje.js';
 import * as geluid from './geluid.js';
@@ -16,10 +16,10 @@ async function poll() {
     ontvang(r.groeten || []); delete r.groeten;
     if (!r.same) {
       const was = S;
-      const oud = S && JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners, S.rondewinst]);
+      const oud = S && JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners, S.gokken, S.rondewinst]);
       const net = !!was && was.idx === r.idx && r.geheim < was.geheim;
-      S = { ...S, ...r, standings: r.standings, winners: r.winners, geheim: r.geheim, aantal: r.aantal, rondewinst: r.rondewinst, net }; rev = r.rev;
-      if (oud !== JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners, S.rondewinst])) { namen = ''; teken(); klink(was); }
+      S = { ...S, ...r, standings: r.standings, winners: r.winners, beurt: r.beurt, gokken: r.gokken, geheim: r.geheim, aantal: r.aantal, rondewinst: r.rondewinst, net }; rev = r.rev;
+      if (oud !== JSON.stringify([S.idx, S.sub, S.step, S.standings, S.winners, S.gokken, S.rondewinst])) { namen = ''; teken(); klink(was); }
     } else Object.assign(S, { teams: r.teams, done: r.done, names: r.names });
     bij();
   } catch { if (++fails > 4) $('#off').hidden = false; }
@@ -51,8 +51,33 @@ const golf = () => `<svg class="pop" viewBox="0 0 1300 380" style="height:380px"
 // Extra beeld voor vragen die op de telefoon alleen een invulveld hebben
 const EXTRA = { 1: () => tegels('19??'), 4: golf, 8: () => '<p class="emo pop">🗳️</p>', 12: () => '<p class="reuze pop" style="color:var(--oranje)">#16</p>', 99: () => '<p class="emo pop">🗳️</p>' };
 
+const regels = l => `<ol class="spel">${l.map((r, i) => kaart(`<b>${i + 1}</b><span>${esc(r)}</span>`, '', i)).join('')}</ol>`;
+const klokrij = b => `<div class="klokrij"><p class="klok3" id="klok" role="timer" ${klokData(b)}></p><div class="balk2"><i id="balk"></i></div></div>`;
+const STAAN = { schandaal: 'Wie is jullie wethouder? Ga met je rug naar het scherm staan.', horen: 'Koptelefoon op en met je rug naar het scherm. De rest gaat ervoor staan.' };
+function opdracht(q, b) {
+  if (!b || b.fase === 'uitleg') return regels(q.regels);
+  if (b.fase === 'klaar') return `<div><strong class="antw2 pop ${b.team?.length > 14 ? 'l' : 'm'}">${esc(b.team)}</strong><p class="sub2" style="margin-top:34px">${STAAN[q.soort]}</p></div>`;
+  if (b.fase === 'bezig') return `<div class="raster schand">${[['Wat?', b.tekst.wat], ['Waar?', b.tekst.waar], ['Pikant detail?', b.tekst.detail]].map(([k, t], i) => kaart(`<b>${k}</b><p>${esc(t)}</p>`, '', i)).join('')}</div>${klokrij(b)}`;
+  if (b.fase === 'zin') return `<strong class="antw2 l pop">${esc(b.tekst)}</strong>${klokrij(b)}`;
+  if (b.fase === 'wijs') return `<p class="klok2 wijs" id="klok" role="timer" ${klokData(b)}></p>`;
+  return `<div><p class="sub2">Wie van ons</p><strong class="antw2 l pop">${esc(b.tekst)}</strong></div>`;
+}
+const radenVraag = q => S.sub ? `<div class="twee vier">${q.vragen.map((v, i) => kaart(`<b>${'ABCD'[i]}</b><span>${esc(v.t)}<em>${v.o.map(esc).join('<br>')}</em></span>`, '', i)).join('')}</div>` : regels(q.regels);
+// Per team wat de teamgenoot invulde en wat het team gokte
+function gokken(q) {
+  const g = S.gokken || [], n = g.length;
+  return `<p class="sub2">${'ABCD'[S.sub]}. ${esc(q.vragen[S.sub].t)}</p><div class="gokken ${n > 6 ? 'veel' : ''}" style="grid-template-columns:repeat(${n > 6 ? 4 : n > 4 || n === 3 ? 3 : 2},minmax(0,1fr))">${g.map((t, i) => kaart(`<b>${esc(t.name)}</b><strong>${t.zelf ? esc(t.zelf) : 'Niets ingevuld'}</strong><em>${t.gok ? (t.gok === t.zelf ? '✓ Goed gegokt' : `✗ Het team dacht: ${esc(t.gok)}`) : '✗ Het team gokte niets'}</em>`, t.zelf && t.zelf === t.gok ? 'goed2' : '', i)).join('')}</div>`;
+}
+function voet(s) {
+  const b = S.beurt, q = s.q;
+  if (q.type === 'raden') return s.kind === 'a' || !S.sub ? '' : S.sub === 1 ? 'Eén teamgenoot vult in.' : 'Nu gokt de rest van het team.';
+  return { bezig: 'Opstaan is ja. Blijven zitten is nee.', zin: `${b?.team}: ${b?.goed} goed`, vraag: `Ogen dicht. Vraag ${b?.nr}`, wijs: 'En ogen open!' }[b?.fase] || '';
+}
+
 function vraag(s) {
   const q = s.q;
+  if (q.type === 'opdracht') return opdracht(q, S.beurt);
+  if (q.type === 'raden') return radenVraag(q);
   if (q.type === 'hint') return `<div class="raster" style="grid-template-columns:repeat(3,1fr)">${q.hints.map((h, i) => kaart(`<b>Hint ${i + 1}</b><p>${esc(h)}</p><em>${punten(3 - i)}</em>`, 'hintk')).join('')}</div>`;
   if (q.type === 'list') return S.sub ? '<p class="klok2" id="klok" role="timer"></p><div class="balk2"><i id="balk"></i></div>' : '<p class="antw2 l" style="color:inherit">Telefoons klaar?</p><p class="sub2">De klok start zo. Elke goede kern telt.</p>';
   if (q.type === 'choice') return `<div class="raster">${q.options.map((o, i) => kaart(esc(o), 'optie ' + (o.length > 8 ? 'lang' : ''), i)).join('')}</div>`;
@@ -69,6 +94,8 @@ function vraag(s) {
 const rij = l => l.length > 3 ? `${l.length} teams` : l.length > 1 ? `${l.slice(0, -1).join(', ')} en ${l.at(-1)}` : l[0];
 const kaal = t => t.replace(/[“”]/g, '');
 function antwoord(s) {
+  if (s.q.type === 'raden') return gokken(s.q);
+  if (s.q.type === 'opdracht') return S.winners?.length ? `<div class="gokken score" style="grid-template-columns:repeat(${Math.min(S.winners.length, S.winners.length > 6 ? 4 : 3)},minmax(0,1fr))">${S.winners.map((t, i) => kaart(`<b>${esc(t.name)}</b><strong>${punten(t.points)}</strong>`, i ? '' : 'goed2', i)).join('')}</div>` : '<p class="antw2 l">Wie krijgt de punten?</p><p class="sub2">De quizmasters zijn eruit zodra ze het eens zijn.</p>';
   const q = s.q, a = s.ans, x = a[0];
   const w = S.winners && (S.winners.length ? kaart(q.type === 'list' ? `3 punten voor ${rij(S.winners.map(t => esc(t.name)))} met ${S.winners[0].cnt} ${S.winners[0].cnt === 1 ? 'kern' : 'kernen'}` : `1 punt voor ${rij(S.winners.map(t => `${esc(t.name)} (${esc(t.value)})`))}`, 'winst goed2', 4) : '');
   if (q.type === 'list') return `<div class="kern2">${a.map(k => `<span>${esc(k.t)}</span>`).join('')}</div>${w || ''}`;
@@ -114,13 +141,13 @@ function teken() {
   else if (s.kind === 'stand') h = `<h2 class="kort">${esc(s.title)}</h2>${podium()}${onder(gewonnen())}`;
   else if (s.kind === 'final') h = `<h2 class="kort">${S.geheim ? 'De einduitslag.' : esc(s.title)}</h2>${podium()}${onder('<p class="teller">' + (S.geheim ? 'Wie wint de VVD-quiz van 2026?' : 'Bedankt voor een mooi jaar. Proost!') + '</p>', S.geheim ? 7 : 14)}`;
   else {
-    const kop = `<div class="kop2">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${esc(s.q.title)}</h2></div>`;
-    h = s.kind === 'q' ? `${kop}<div class="mid">${vraag(s)}</div>${onder(`<p class="pt">${PT(s.q)}</p><p class="teller" id="teller"></p>`, 7)}` : `${kop}<div class="mid">${antwoord(s)}</div>${onder()}`;
+    const kop = `<div class="kop2">${pijl(th, nummer(s))}<h2>${esc(s.q.title)}</h2></div>`;
+    h = s.kind === 'q' ? `${kop}<div class="mid">${vraag(s)}</div>${onder(`<p class="pt">${PT(s.q)}</p>${isOpdracht(s) ? `<p class="teller">${esc(voet(s))}</p>` : ''}<p class="teller" id="teller"></p>`, 7)}` : `${kop}<div class="mid">${antwoord(s)}</div>${onder()}`;
   }
   doek.innerHTML = h; tik();
 }
 function bij() {
-  const t = $('#teller'); if (t) t.textContent = S.teams && !(S.step.q.type === 'list' && !S.sub) ? `${S.done} van ${S.teams} teams` : '';
+  const t = $('#teller'); if (t) t.textContent = S.teams && S.step.q.type !== 'opdracht' && !(['list', 'raden'].includes(S.step.q.type) && !S.sub) ? `${S.done} van ${S.teams} teams` : '';
   const n = $('#namen'), k = JSON.stringify(S.names);
   if (n && k !== namen && n.className === 'vloer') {
     namen = k;
@@ -133,9 +160,9 @@ function bij() {
 let seconde = 0;
 function tik() {
   const k = $('#klok'); if (!k || end == null) return;
-  const r = Math.max(0, (end - Date.now()) / 1000);
-  const sec = Math.ceil(r); if (sec !== seconde) { if (seconde > sec && sec < 60) sec ? geluid.effect('klok', sec <= 10) : geluid.effect('tijd'); seconde = sec; }
-  k.textContent = r > 0 ? Math.min(60, Math.ceil(r)) : 'Stop!'; k.classList.toggle('laatste', r <= 10 && r > 0); $('#balk').style.width = Math.min(100, r / 60 * 100) + '%';
+  const { r, d, tekst, breed } = klokStand(k, end);
+  const sec = Math.ceil(r); if (sec !== seconde) { if (seconde > sec && sec < Math.max(d, 4)) sec ? geluid.effect('klok', sec <= 10) : geluid.effect('tijd'); seconde = sec; }
+  k.textContent = tekst; k.classList.toggle('laatste', d > 10 && r <= 10 && r > 0); const bk = $('#balk'); if (bk) bk.style.width = breed;
 }
 setInterval(tik, 100);
 
@@ -144,6 +171,7 @@ function klink(was) {
   const k = S.step.kind, zelfde = was?.idx === S.idx;
   let wacht = 0;
   if (was && !zelfde && S.idx > was.idx) { const e = { round: 'ronde', q: 'vraag', a: 'antwoord', wait: 'tijd' }[k]; if (e) geluid.effect(e); }
+  if (was && zelfde && S.sub > was.sub && isOpdracht(S.step)) geluid.effect(k === 'a' || S.beurt?.goed ? 'antwoord' : 'vraag');
   if (S.net) {
     const r = Math.min(...S.standings.map(t => t.rank));
     if (S.geheim) { geluid.muziek(null); geluid.effect('plek', r); wacht = 1.4; }

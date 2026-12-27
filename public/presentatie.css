@@ -93,3 +93,14 @@ body.w #vol,body.w #geluid{background:var(--blauw);color:#fff}
 .groet b{display:block;font-size:50px;line-height:1.05}.groet.weg{animation:eruit .4s ease-in both}
 .groet.laag{flex-direction:row-reverse;justify-content:flex-end;gap:6px;bottom:8px}.groet.laag .pop3{width:118px;flex:none}.groet.laag p{margin:0;min-width:0;padding:8px 14px;font-size:21px;text-align:left;border-width:4px;box-shadow:6px 6px 0 var(--oranje)}.groet.laag b{font-size:34px}
 .o .groet p{box-shadow:9px 9px 0 var(--blauw)}
+
+/* opdrachten */
+.spel{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:32px 40px}.spel .kaart{display:flex;gap:28px;align-items:flex-start;font-size:48px;min-height:200px}.spel .kaart>b{color:var(--oranje);font-size:84px;line-height:.9}
+.klokrij{display:flex;align-items:center;gap:44px}.klokrij .balk2{flex:1}.klok3{font-size:190px;line-height:.9;letter-spacing:-.04em;min-width:260px;white-space:nowrap}
+.klok2.wijs{text-align:center}
+.raster.schand .kaart{min-height:260px}.schand b{color:var(--oranje);font-size:44px}.schand p{font-size:54px;line-height:1.06;margin-top:14px}
+#doek .vier .kaart{padding:22px 32px;min-height:0;font-size:46px}.vier em{display:block;font-style:normal;font-size:33px;line-height:1.2;margin-top:10px}
+.gokken{display:grid;gap:26px 32px}#doek .gokken .kaart{padding:20px 30px;display:grid;gap:6px;align-content:start}.gokken b{font-size:38px;overflow-wrap:anywhere}.gokken strong{font-size:52px;line-height:1.05}.gokken em{font-style:normal;font-size:33px;line-height:1.15}
+#doek .gokken.veel .kaart{padding:12px 20px}.gokken.veel b{font-size:26px}.gokken.veel strong{font-size:32px}.gokken.veel em{font-size:22px}
+.gokken.score strong{font-size:84px}.gokken.score b{font-size:50px}
+.o #doek .balk2 i{background:#fff}.o .laatste{color:#fff}

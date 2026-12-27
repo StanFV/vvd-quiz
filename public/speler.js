@@ -1,11 +1,11 @@
-import { rpc, esc, $, $$, store, pijl, logo, confetti, punten, PT, answerHtml, standHtml } from './common.js';
+import { rpc, esc, $, $$, store, pijl, logo, confetti, punten, PT, answerHtml, standHtml, nummer, isOpdracht } from './common.js';
 import { dansers, mensen, poppetje, voornaam, GROET, afzender, groetTekst } from './poppetje.js';
 const app = $('#app');
 const m = location.hash.match(/^#t=([0-9a-f-]{36})$/);
 if (m) { store.set('quiz-token', m[1]); history.replaceState(null, '', '/'); }
 let token = store.get('quiz-token'), S = null, rev = 0, fails = 0, end = null, timer, polling = false;
 let P = [], teams = [];
-const draft = {}, dirty = {}, sending = {}, failed = {};
+const DEEL = [null, 'zelf', 'gok'], draft = {}, dirty = {}, sending = {}, failed = {};
 
 /* ---------- opslaan ---------- */
 function change(qid, v) { draft[qid] = v; dirty[qid] = true; delete failed[qid]; status('Bezig met opslaan'); clearTimeout(timer); timer = setTimeout(flush, 350); }
@@ -47,6 +47,8 @@ async function poll() {
       const ander = !S || S.idx !== r.idx;
       S = r; rev = r.rev;
       const q = r.step.qid;
+      // Bij Ken je teamgenoot begint het gokken met een lege telefoon, en een antwoord hoort altijd bij het juiste deel
+      if (r.step.q?.type === 'raden' && draft[q] && (r.step.kind === 'a' || draft[q][0] !== DEEL[r.sub])) { delete draft[q]; delete dirty[q]; delete failed[q]; }
       if (q && r.mine && !dirty[q] && !draft[q]) draft[q] = r.mine;
       if (r.step.kind === 'q' && q && !r.mine && ander && !dirty[q] && !sending[q]) delete draft[q];
       if (!zelfde) { render(nieuw); if (ander) scrollTo(0, 0); }
@@ -158,10 +160,10 @@ function geheim() {
 // Goed of fout per vraag in de ronde die net is nagekeken
 function ronde() {
   const l = S.ronde || []; if (!l.length) return '';
-  const uit = q => q.leeg && !q.points ? ['nee', 'Niet ingevuld'] : q.type === 'list' ? [q.points ? 'ok' : 'deels', `${q.cnt} ${q.cnt === 1 ? 'kern' : 'kernen'} goed`]
+  const uit = q => q.type === 'opdracht' ? [q.points ? 'ok' : 'nee', q.points ? 'Goed gedaan' : 'Geen punten'] : q.leeg && !q.points ? ['nee', 'Niet ingevuld'] : q.type === 'list' ? [q.points ? 'ok' : 'deels', `${q.cnt} ${q.cnt === 1 ? 'kern' : 'kernen'} goed`]
     : q.type === 'closest' ? [q.points ? 'ok' : 'nee', q.points ? 'Het dichtstbij' : 'Niet het dichtstbij'] : !q.points ? ['nee', 'Fout'] : q.points < q.max && q.type !== 'hint' ? ['deels', `${q.points} van ${q.max} goed`] : ['ok', 'Goed'];
   const p = l.reduce((a, q) => a + q.points, 0), m = l.reduce((a, q) => a + q.max, 0);
-  return `<h3 class="rondekop">Jullie ronde: ${p} van ${m} punten</h3><ol class="ronde1">${l.map(q => { const [c, t] = uit(q); return `<li class="${c}"><i aria-hidden="true">${{ ok: '✓', nee: '✗', deels: '~' }[c]}</i><span>Vraag ${q.qid}<small>${t}</small></span><b>${q.points ? '+' + q.points : '0'}</b></li>`; }).join('')}</ol>`;
+  return `<h3 class="rondekop">Jullie ronde: ${p} van ${m} punten</h3><ol class="ronde1">${l.map(q => { const [c, t] = uit(q); return `<li class="${c}"><i aria-hidden="true">${{ ok: '✓', nee: '✗', deels: '~' }[c]}</i><span>${q.title ? esc(q.title.replace(/\.$/, '')) : 'Vraag ' + q.qid}<small>${t}</small></span><b>${q.points ? '+' + q.points : '0'}</b></li>`; }).join('')}</ol>`;
 }
 function render() {
   const s = S.step, th = s.theme;
@@ -170,7 +172,8 @@ function render() {
   if (s.kind === 'wait') return shell(th, `<h1>Tijd is om.</h1><p style="font-size:22px">Ronde ${s.n} zit erop. We gaan de antwoorden bekijken.</p>`, 9);
   if (s.kind === 'stand' || (s.kind === 'final' && S.geheim)) return shell(th, `<h2>${s.kind === 'final' ? 'De einduitslag.' : esc(s.title)}</h2>${geheim()}${rondewinst()}${S.standings.length ? `${s.kind === 'stand' ? '<h3 class="rondekop">Jullie plek</h3>' : ''}${standHtml(S.standings, S.me)}` : ''}${ronde()}`, 7);
   if (s.kind === 'final') { const w = S.standings.filter(t => t.rank === 1), ik = w.some(t => t.id === S.me), d = P.filter(p => w.some(t => t.id === p.team)); if (!P.length) haalMensen(); return shell(th, `<h1>${ik ? 'Hoera, jullie winnen!' : 'Hoera, we hebben winnaars!'}</h1>${d.length ? dansers(d) : ''}${standHtml(S.standings, S.me, true)}${ronde()}<p style="font-size:21px">Bedankt voor een mooi jaar. Proost!</p>`, 14); }
-  const head = `<div class="vraag kort">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${s.qid === 99 ? 'Gelijkspel' : 'Vraag ' + s.qid}</h2></div>`;
+  const head = `<div class="vraag kort">${pijl(th, nummer(s))}<h2>${isOpdracht(s) ? esc(s.q.title) : s.qid === 99 ? 'Gelijkspel' : 'Vraag ' + s.qid}</h2></div>`;
+  if (isOpdracht(s) && (s.kind === 'a' || s.q.type === 'opdracht' || !S.sub)) return shell(th, head + opdracht(s), 7);
   if (s.kind === 'a') {
     const n = S.points, mine = (S.mine || []).filter(Boolean), list = s.q.type === 'list';
     const own = list ? `Jullie hadden ${S.cnt} ${S.cnt === 1 ? 'kern' : 'kernen'} goed` : !mine.length ? 'Jullie hebben niets ingevuld' : s.q.type === 'hint' ? S.mine.map((x, i) => x && `Hint ${i + 1}: ${esc(x)}`).filter(Boolean).join('<br>') : (s.ans.length === 1 || s.qid === 4) ? 'Jullie antwoord: ' + mine.map(esc).join(' en ') : '';
@@ -179,12 +182,24 @@ function render() {
   }
   question(s, th, head);
 }
+function opdracht(s) {
+  const q = s.q, b = S.beurt, groot = '<div class="kaart uitslag"><b>Kijk naar het grote scherm!</b>', n = S.points;
+  if (s.kind === 'a') {
+    if (q.type === 'opdracht') return n ? `<div class="kaart uitslag goed"><b>+${punten(n)}</b>Goed gedaan!</div>` : `${groot}De quizmasters verdelen de punten.</div>`;
+    if (S.sub < q.vragen.length - 1) return `${groot}Hoe goed kennen jullie je teamgenoot?</div>`;
+    const m = S.mine || [];
+    return `<div class="kaart uitslag ${n ? 'goed' : ''}"><b>${n ? '+' + punten(n) : 'Geen punten'}</b>${S.cnt} van de ${q.vragen.length} goed gegokt</div><ul class="ans">${q.vragen.map((v, i) => `<li><div><small>${esc(v.t)}</small><strong>${esc(m[i] || 'Niets ingevuld')}</strong><i class="${S.hits?.[i] ? 'ok' : 'nee'}">${S.hits?.[i] ? '✓ Goed gegokt' : m[i + 4] ? '✗ ' + esc(m[i + 4]) : '✗ Geen gok'}</i></div></li>`).join('')}</ul>`;
+  }
+  if (q.type === 'raden') return `${groot}Kies alvast één teamgenoot. Die krijgt zo deze telefoon.</div>`;
+  if (b?.team && b.team === S.team) return '<div class="kaart uitslag goed"><b>Jullie zijn aan de beurt!</b>Leg de telefoon weg en kom naar voren.</div>';
+  return `${groot}${b?.team ? `${esc(b.team)} is aan de beurt.` : 'Deze opdracht doe je zonder telefoon.'}</div>`;
+}
 function question(s, th, head) {
   const q = s.q, id = s.qid, v = () => draft[id] || [], open = !S.locked;
   // De vraag zelf staat bewust alleen op het grote scherm.
   let b = head + `<p class="pt">${PT(q)}</p>`;
-  const set = (i, x, n) => { const a = Array.from({ length: n }, (_, k) => v()[k] ?? ''); a[i] = x; change(id, a); };
-  const n = q.fields?.length || 1;
+  const set = (i, x, n) => { const a = Array.from({ length: n }, (_, k) => v()[k] ?? ''); if (q.type === 'raden') a[0] = DEEL[S.sub]; a[i] = x; change(id, a); };
+  const n = q.type === 'raden' ? 5 : q.fields?.length || 1;
   if (!open) return shell(th, b + '<p class="kaart">Deze vraag is al besproken.</p>', 5);
   if (q.type === 'text' || q.type === 'closest') {
     b += `<div class="velden">${q.fields.map((f, i) => {
@@ -193,6 +208,9 @@ function question(s, th, head) {
     }).join('')}</div>`;
   } else if (q.type === 'choice') {
     b += `<div class="keuzes">${q.options.map(o => `<button class="keuze" data-o="${esc(o)}" aria-pressed="${v()[0] === o}">${esc(o)}</button>`).join('')}</div>`;
+  } else if (q.type === 'raden') {
+    const zelf = S.sub === 1;
+    b += `<div class="kaart uitslag"><b>${zelf ? 'Geef de telefoon aan één teamgenoot' : 'Wat vulde je teamgenoot in?'}</b>${zelf ? 'Vul eerlijk in. De rest kijkt niet mee.' : 'Je teamgenoot staat en zegt niets. De rest gokt.'}</div><div class="keuzes">${q.vragen.map((x, i) => `<div class="kaart"><p>Vraag ${'ABCD'[i]}</p><div class="duo drie" role="group" aria-label="Vraag ${'ABCD'[i]}">${x.o.map(o => `<button class="keuze" data-i="${i + 1}" data-o="${esc(o)}" aria-pressed="${v()[i + 1] === o}">${esc(o)}</button>`).join('')}</div></div>`).join('')}</div>`;
   } else if (q.type === 'tf') {
     b += `<div class="keuzes">${q.fields.map((f, i) => `<div class="kaart"><p>Stelling ${'ABCD'[i]}</p><div class="duo" role="group" aria-label="Stelling ${'ABCD'[i]}">${q.options.map(o => `<button class="keuze" data-i="${i}" data-o="${o}" aria-pressed="${v()[i] === o}">${o}</button>`).join('')}</div></div>`).join('')}</div>`;
   } else if (q.type === 'match') {

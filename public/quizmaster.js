@@ -1,4 +1,4 @@
-import { rpc, esc, $, $$, store, pijl, logo, confetti, punten, PT, answerHtml, standHtml, beeld } from './common.js';
+import { rpc, esc, $, $$, store, pijl, logo, confetti, punten, PT, answerHtml, standHtml, beeld, isOpdracht, nummer, klokStand, klokData } from './common.js';
 import qrcode from './qrcode.mjs';
 import { poppetje, voornaam } from './poppetje.js';
 const app = $('#app2'), dlg = $('#dlg');
@@ -42,6 +42,7 @@ function login(msg = '') {
 }
 function naam(x) {
   if (!x) return ''; const t = { lobby: 'Aanmelden', wait: 'Einde ronde', final: 'Einduitslag' }[x.kind];
+  if (x.qid > 100) return `${x.kind === 'a' ? 'Punten' : 'Opdracht'}: ${x.title}`;
   return t || (x.kind === 'q' || x.kind === 'a' ? `${x.kind === 'a' ? 'Antwoord' : 'Vraag'} ${x.qid === 99 ? 'gelijkspel' : x.qid + ': ' + x.title}` : x.title);
 }
 // Welke plekken zijn nog niet onthuld? De quizmaster ziet ze al wel, de teams niet.
@@ -49,10 +50,30 @@ const dicht = () => ['stand', 'final'].includes(M.step.kind) ? [...new Set(M.sta
 function knopTekst() {
   const s = M.step, d = dicht();
   if (d.length) return d.at(-1) === 1 ? (s.kind === 'final' ? 'Onthul de winnaar' : 'Onthul plek 1') : `Onthul plek ${d.at(-1)}`;
+  if (s.q && isOpdracht(s)) {
+    const b = M.beurt, op = end != null && end < Date.now();
+    if (s.q.type === 'raden' && s.kind === 'q') return ['Teamgenoot vult in', 'Laat het team gokken', 'Toon de antwoorden'][M.sub];
+    if (s.kind === 'a' && M.sub < s.subs) return `Toon vraag ${'ABCD'[M.sub + 1]}`;
+    if (s.kind === 'q' && (!s.subs || (b.laatste && ['bezig', 'wijs'].includes(b.fase)) || (b.laatste && b.fase === 'zin' && (op || M.sub === s.subs)))) return 'Geef de punten';
+    if (s.kind === 'q') return { uitleg: s.q.soort === 'stemming' ? 'Eerste vraag' : 'Eerste team', klaar: s.q.soort === 'horen' ? 'Start de klok' : 'Toon schandaal en start', bezig: 'Volgend team', zin: op || M.sub % 9 === 0 ? 'Volgend team' : 'Goed! Volgende zin', vraag: 'Tel af: 3, 2, 1', wijs: 'Volgende vraag' }[b.fase];
+  }
   if (M.sub < s.subs) return s.q.type === 'list' ? 'Start de klok' : `Toon hint ${M.sub + 2}`;
   if (s.kind === 'lobby') return 'Start de quiz'; if (s.kind === 'wait') return 'Toon antwoorden'; if (s.kind === 'round') return 'Eerste vraag';
   const n = steps[M.idx + 1]; if (!n) return 'Klaar';
+  if (n.qid > 100) return 'Naar de opdracht';
   return n.kind === 'q' && n.qid !== 99 ? 'Volgende vraag' : n.kind === 'a' ? 'Volgend antwoord' : n.kind === 'stand' ? 'Tussenstand' : n.kind === 'round' ? 'Volgende ronde' : n.kind === 'wait' ? 'Sluit de ronde' : 'Verder';
+}
+const REGELS = l => `<ol class="spel">${l.map(r => `<li>${esc(r)}</li>`).join('')}</ol>`;
+const KLOK = b => `<div><p class="klok" id="klok" role="timer" ${klokData(b)}></p><div class="balk"><i id="balk"></i></div></div>`;
+function opdracht(s) {
+  const q = s.q, b = M.beurt, g = t => `<p style="font-size:34px">${t}</p>`;
+  if (s.kind === 'a') return q.type === 'raden' ? g(`${'ABCD'[M.sub]}. ${esc(q.vragen[M.sub].t)}`) : g('Geef rechts de punten met − en +. Het grote scherm loopt mee.');
+  if (q.type === 'raden') return M.sub ? g(M.sub === 1 ? 'Eén teamgenoot vult stiekem in.' : 'Die teamgenoot gaat staan. De rest gokt.') + `<ol class="spel" type="A">${q.vragen.map(v => `<li>${esc(v.t)}<br><small>${v.o.map(esc).join(' / ')}</small></li>`).join('')}</ol>` : REGELS(q.regels);
+  if (b.fase === 'uitleg') return REGELS(q.regels);
+  if (b.fase === 'klaar') return g(`${esc(b.team)} is aan de beurt.`) + `<p style="font-size:22px">${q.soort === 'horen' ? 'Staat de muziek hard genoeg? Start dan de klok.' : 'Staat de wethouder met de rug naar het scherm? Start dan de klok.'}</p>`;
+  if (b.fase === 'bezig') return `<div class="opties">${[['Wat', b.tekst.wat], ['Waar', b.tekst.waar], ['Pikant detail', b.tekst.detail]].map(([k, t]) => `<div class="kaart"><small>${k}</small><br>${esc(t)}</div>`).join('')}</div>${KLOK(b)}`;
+  if (b.fase === 'zin') return g(esc(b.tekst)) + KLOK(b) + `<p style="font-size:22px">${esc(b.team)}: ${b.goed} goed. Klik zodra de zin klopt. Onthoud het aantal voor de punten.</p>`;
+  return g(`Wie van ons ${esc(b.tekst)}`) + (b.fase === 'wijs' ? `<p class="klok" id="klok" role="timer" ${klokData(b)}></p>` : '<p style="font-size:22px">Lees de vraag voor, want iedereen heeft de ogen dicht. Turf daarna welk team eensgezind wijst.</p>');
 }
 function podium() {
   const s = M.step, th = s.theme, q = s.q, site = location.origin;
@@ -61,7 +82,8 @@ function podium() {
   if (s.kind === 'wait') return `<h1>Tijd is om.</h1><p style="font-size:26px">Hierna komen de antwoorden van ronde ${s.n}.</p>`;
   if (s.kind === 'stand') return `<h2>${esc(s.title)}</h2>${standHtml(M.standings, null, false, dicht())}`;
   if (s.kind === 'final') return `<h1>${dicht().length ? 'De einduitslag.' : 'Hoera, we hebben winnaars!'}</h1>${standHtml(M.standings, null, true, dicht())}`;
-  let b = `<div class="vraag">${pijl(th, s.qid === 99 ? '=' : s.qid)}<h2>${esc(q.title)}</h2></div>`;
+  let b = `<div class="vraag">${pijl(th, nummer(s))}<h2>${esc(q.title)}</h2></div>`;
+  if (isOpdracht(s)) return `${b}<p class="pt">${PT(q)}</p>${opdracht(s)}`;
   if (s.kind === 'a') return b + answerHtml(s);
   b += `<p class="pt">${PT(q)}</p>` + beeld(q);
   if (q.type === 'hint') b += q.hints.map((x, i) => `<div class="kaart hint"><small>Hint ${i + 1}<em>${punten(3 - i)}</em></small><p>${esc(x)}</p></div>`).join('');
@@ -75,6 +97,7 @@ function podium() {
 }
 function antw(t, q) {
   const v = t.value; if (!v || !v.some(Boolean)) return 'Niets ingevuld';
+  if (q.type === 'raden') return q.vragen.map((_, i) => `<span class="${t.hits?.[i] ? 'ok' : v[i + 4] ? 'nee' : ''}">${'ABCD'[i]}: ${esc(v[i] || 'leeg')}${v[i + 4] ? `, gok ${esc(v[i + 4])}` : ''}</span>`).join('<br>');
   if (q.type === 'list') return `${t.cnt} goed: ${v.map(esc).join(', ')}`;
   if (q.type === 'closest') return esc(v[0]);
   if (q.type === 'hint') return v.map((x, i) => x && `<span class="${t.cnt && i === t.sub ? 'ok' : 'nee'}">Hint ${i + 1}: ${esc(x)}</span>`).filter(Boolean).join(', ');
@@ -84,14 +107,16 @@ function antw(t, q) {
 const wie = t => P.filter(p => p.team === t.id).map(p => esc(voornaam(p))).join(', ');
 const SLOT = o => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${o ? 'M7 11V7a5 5 0 0 1 9.6-2' : 'M7 11V7a5 5 0 0 1 10 0v4'}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M4 11h16v11H4z" fill="currentColor"/></svg>`;
 const boven = () => `<div class="boven">${open === null ? '' : `<button class="slot ${open ? 'los' : ''}" role="switch" aria-checked="${open}" data-slot>${SLOT(open)}${open ? 'Aanmelden open' : 'Aanmelden dicht'}</button>`}<button class="klein" data-indeling>Teams (${M.teams.length})</button></div>`;
+const stap = (t, q) => `<div class="stap ${t.manual ? 'hand' : ''}"><button data-p="${t.id}" data-v="${t.points - 1}" ${t.points <= 0 ? 'disabled' : ''} aria-label="Punt eraf voor ${esc(t.name)}">−</button><b title="${t.manual ? 'Door jou aangepast' : ''}">${t.points}</b><button data-p="${t.id}" data-v="${t.points + 1}" ${t.points >= q.max ? 'disabled' : ''} aria-label="Punt erbij voor ${esc(t.name)}">+</button></div>`;
 function zij() { return boven() + inhoud(); }
 function inhoud() {
   const s = M.step, q = s.q, T = M.teams, zien = s.kind === 'a' || toon;
   if (!q) return `<div class="zijkop"><h3>${T.length === 1 ? '1 team' : T.length + ' teams'}</h3>${s.kind === 'lobby' ? '<a class="klein" href="/presentatie" target="_blank" rel="noopener">Open presentatie</a>' : ''}${s.kind === 'lobby' || s.kind === 'final' ? '<button class="klein licht" data-reset>Quiz leegmaken</button>' : ''}</div>${P.length ? `${s.kind === 'lobby' && T.length ? `<p>${P.some(p => !p.team) ? `${P.filter(p => !p.team).length} van de ${P.length} deelnemers ${P.filter(p => !p.team).length === 1 ? "heeft" : "hebben"} nog geen team.` : 'Iedereen zit in een team. De quiz kan beginnen.'}</p>` : ''}` : ''}<div>${T.map(t => { const p = M.standings.find(x => x.id === t.id); return `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${t.online ? 'Verbonden' : 'Niet verbonden'}${s.kind === 'lobby' ? '' : ', ' + punten(p?.points || 0)}${wie(t) && `<br>${wie(t)}`}</span><div class="acties"><button class="klein licht" data-link="${t.id}">Andere telefoon</button><button class="klein licht" data-weg="${t.id}">Verwijder</button></div></div>`; }).join('') || '<p>Nog geen teams. Laat ze de QR-code scannen.</p>'}</div>`;
-  const inge = t => q.type === 'hint' && s.kind === 'q' ? !!t.value?.[M.sub] : !!t.value?.some(Boolean), klaar = T.filter(inge).length;
+  if (q.type === 'opdracht') return `<div class="zijkop"><h3>Punten</h3></div><p>${esc(PT(q))}. Je kunt ze nu al geven.</p><div>${T.map(t => `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span>${wie(t) ? `<span class="antw">${wie(t)}</span>` : ''}${stap(t, q)}</div>`).join('')}</div>`;
+  const inge = t => q.type === 'raden' && s.kind === 'q' ? M.sub > 0 && !!t.value && t.value.slice(M.sub === 1 ? 0 : 4, M.sub === 1 ? 4 : 8).every(Boolean) : q.type === 'hint' && s.kind === 'q' ? !!t.value?.[M.sub] : !!t.value?.some(Boolean), klaar = T.filter(inge).length;
   return `<div class="zijkop"><h3>${klaar} van ${T.length} teams ${klaar === 1 ? 'heeft' : 'hebben'} iets ingevuld</h3>${s.kind === 'q' ? `<button class="klein" data-toon>${toon ? 'Verberg antwoorden' : 'Toon antwoorden'}</button>` : ''}</div>
-  ${s.kind === 'q' && toon ? `<p class="geheim">Goed antwoord: ${M.show.map(x => (x.l ? esc(x.l) + ': ' : '') + esc(x.t)).join(', ')}</p>` : ''}
-  <div>${T.map(t => `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${zien ? antw(t, q) : inge(t) ? '✓ Ingevuld' : 'Nog bezig'}</span>${zien && s.qid !== 99 ? `<div class="stap ${t.manual ? 'hand' : ''}"><button data-p="${t.id}" data-v="${t.points - 1}" ${t.points <= 0 ? 'disabled' : ''} aria-label="Punt eraf voor ${esc(t.name)}">−</button><b title="${t.manual ? 'Door jou aangepast' : ''}">${t.points}</b><button data-p="${t.id}" data-v="${t.points + 1}" ${t.points >= q.max ? 'disabled' : ''} aria-label="Punt erbij voor ${esc(t.name)}">+</button></div>` : ''}</div>`).join('')}</div>
+  ${s.kind === 'q' && toon && q.type !== 'raden' ? `<p class="geheim">Goed antwoord: ${M.show.map(x => (x.l ? esc(x.l) + ': ' : '') + esc(x.t)).join(', ')}</p>` : ''}
+  <div>${T.map(t => `<div class="team ${t.online ? 'aan' : ''}"><span class="naam">${esc(t.name)}</span><span class="antw">${zien ? antw(t, q) : inge(t) ? '✓ Ingevuld' : 'Nog bezig'}</span>${zien && s.qid !== 99 ? stap(t, q) : ''}</div>`).join('')}</div>
   ${zien && s.qid !== 99 ? '<p style="font-size:15px">De app kijkt zelf na. Is een antwoord toch goed of fout, pas de punten dan aan met − en +.</p>' : ''}`;
 }
 function render() {
@@ -167,6 +192,6 @@ app.addEventListener('click', e => {
   else if ('reset' in d) vraag('Quiz leegmaken?', 'Alle teams, antwoorden en punten verdwijnen en de quiz begint opnieuw. Dit kun je niet terugdraaien.', 'Maak leeg', async () => { await act('reset', {}); if (open === false) zet('open', { open: true }); });
 });
 addEventListener('keydown', e => { if (!M || dlg.open || e.repeat || /INPUT|SELECT/.test(e.target.tagName)) return; if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); go('next'); } if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go('prev'); } });
-function tick() { const k = $('#klok'); if (!k || end == null) return; const r = Math.max(0, (end - Date.now()) / 1000); k.textContent = r > 0 ? Math.min(60, Math.ceil(r)) : 'Stop!'; $('#balk').style.width = Math.min(100, r / 60 * 100) + '%'; }
+function tick() { const k = $('#klok'); if (!k || end == null) return; const { tekst, breed } = klokStand(k, end), b = $('#balk'); k.textContent = tekst; if (b) b.style.width = breed; if (M?.beurt) $('.vooruit').textContent = knopTekst(); }
 setInterval(tick, 200);
 code ? call('state', { full: true }).catch(() => login('Geen verbinding. Vernieuw de pagina.')) : login();

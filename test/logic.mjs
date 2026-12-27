@@ -9,10 +9,10 @@ assert.equal((await ans(A,1,['1948'])).error,'gesloten');
 const good={1:['1948'],2:['moos'],3:['Erika Terpstra'],4:['Vincent Karremans','ruben brekelman'],5:['64,1%'],6:['7','4','10','4','2','2','1','3'],7:['ane','Dedemsvaard','slagharen','Slagharen','Assen'],8:['300'],9:['Hanibal Guichelaar'],10:['Ane','Balkbrug','Slagharen','Lutten'],11:['Tjeerd','Berrie Lamers','Erik Back'],12:['Bert Gelling'],13:['gemeente huis','de kalkovens','brug balkbrug'],14:['tegen hondenpoep','niet blowen','winkels zondag open'],15:['Zonder poespas'],16:['Waar','Niet waar','Waar','Niet waar'],17:['Bulgarije'],18:['Moet dat nou'],19:['Joleen'],20:['Jens van t Wout'],21:['Maroko'],22:['gouden helm'],23:['koelte kaart']};
 const bad={3:['Neelie Kroes'],7:['Ane'],8:['400'],10:['Lutten','Ane','Ane','Ane'],16:['Niet waar','Niet waar',null,null],2:['koos'],20:["van 't Wout"]};
 let s=await m(),n=0,seen=0;const pts={};
-while(s.step.kind!=='final'&&n++<120){
+while(s.step.kind!=='final'&&n++<200){
  s=await next();const p=await pl(A);
  if(p.step.kind!=='a')assert(!JSON.stringify(p).includes('"ans"'));
- if(p.step.kind==='q'){const q=p.step.qid;
+ if(p.step.kind==='q'){const q=p.step.qid;if(q>100)continue;
   if(p.step.q.type==='hint'){assert.equal(p.step.q.hints.length,p.sub+1);if(p.sub===0)await ans(B,3,bad[3]);if(p.sub===1){assert((await ans(A,3,good[3])).ok);assert.equal((await ans(A,3,['y'])).error,'al_geraden')}if(p.sub===2){await ans(A,3,['x']);assert.deepEqual((await pl(A)).mine,['',good[3][0],'x']);await ans(B,3,good[3])}continue}
   if(q===7&&p.sub===0){assert.equal((await ans(A,7,['Ane'])).error,'gesloten');continue}
   if(q===7)assert(p.left>55);

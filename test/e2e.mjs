@@ -10,13 +10,16 @@ await M.waitForTimeout(1500);await shot('00');
 // Zonder klok en opslagmelding, want die veranderen ook als het scherm hetzelfde blijft
 const beeld=()=>{const c=document.querySelector('main').cloneNode(true);c.querySelectorAll('#klok,#balk,#status').forEach(e=>e.remove());return c.innerHTML};
 let label='',lat=[];
-for(let n=1;n<90;n++){
- const before=await A.evaluate(beeld);const t0=Date.now();await M.click('.vooruit');await A.waitForFunction(`(${beeld})()!==${JSON.stringify(before)}`,null,{timeout:8000});lat.push(Date.now()-t0);await M.waitForTimeout(350);
- const type=await A.evaluate(()=>{const q=s=>document.querySelector(s);if(q('#lijst'))return'list';if(q('#raad'))return'hint';if(q('.duo'))return'tf';if(q('select[data-i]'))return'match';if(q('[data-d]'))return'num';if(q('.keuze'))return'choice';if(q('.velden input'))return'text';return''});
+for(let n=1;n<200;n++){
+ const before=await A.evaluate(beeld),opd=await A.evaluate(()=>document.querySelector('.vraag .pijl b')?.textContent==='!');const t0=Date.now();await M.click('.vooruit');
+ // Bij een opdracht blijft de telefoon vaak gelijk, want alles gebeurt op het grote scherm
+ const w=A.waitForFunction(`(${beeld})()!==${JSON.stringify(before)}`,null,{timeout:opd?1500:8000});if(opd)await w.catch(()=>{});else{await w;lat.push(Date.now()-t0)}await M.waitForTimeout(350);
+ const type=await A.evaluate(()=>{const q=s=>document.querySelector(s);if(q('#lijst'))return'list';if(q('#raad'))return'hint';if(q('.drie'))return'raden';if(q('.duo'))return'tf';if(q('select[data-i]'))return'match';if(q('[data-d]'))return'num';if(q('.keuze'))return'choice';if(q('.velden input'))return'text';return''});
  const k=String(n).padStart(2,'0');
  if(type==='text')for(const e of await A.$$('.velden input[data-i]'))await e.type('1948',{delay:5});
  if(type==='choice')await A.click('.keuze >> nth=2');
  if(type==='tf')for(let j=0;j<4;j++)await A.click(`.keuze[data-i="${j}"] >> nth=0`);
+ if(type==='raden')for(let j=1;j<5;j++)await A.click(`.keuze[data-i="${j}"] >> nth=${j%3}`);
  if(type==='match')for(let j=0;j<4;j++)await A.selectOption(`select[data-i="${j}"]`,'Ane');
  if(type==='num'){for(let j=0;j<7;j++)await A.click('[data-i="0"][data-d="1"]')}
  if(type==='hint'&&1){const g=['Neelie Kroes','Erica Terpstra','Annemarie Jorritsma'][+(await A.textContent('.hint')).match(/Hint (\d)/)[1]-1];await A.fill('#raad input',g);await A.click('#raad .knop');await A.waitForSelector('text=Jullie gok bij hint')}
