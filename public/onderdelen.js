@@ -1,16 +1,23 @@
 /* Keuzelijsten en vensters in VVD-stijl. Werkt vanzelf op de hele pagina:
    - elke gewone <select> krijgt een eigen knop en lijst. De select blijft bestaan en houdt de waarde, dus onchange en .value werken gewoon
+   - een <option> met data-soort="vraag" of "antwoord" krijgt een gekleurd label van het deel voor de dubbele punt
    - elke <dialog> krijgt een kruisje en sluit ook met een klik ernaast */
 const waarde = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
 let open = null, nr = 0;
 
+// Zet de tekst van een optie in een regel, met een gekleurd label als hij een soort heeft
+function vul(el, o) {
+  const t = o?.textContent || '', i = o?.dataset.soort ? t.indexOf(': ') : -1; el.textContent = '';
+  if (i < 0) return el.append(t);
+  const b = document.createElement('b'), s = document.createElement('span'); b.className = 'soort ' + o.dataset.soort; b.textContent = t.slice(0, i); s.textContent = t.slice(i + 2); el.append(b, ' ', s);
+}
 function maak(sel) {
   sel.dataset.mooi = '1'; sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
   const k = document.createElement('button'); k.type = 'button'; k.className = 'keus'; k.id = 'keus' + ++nr;
   k.setAttribute('role', 'combobox'); k.setAttribute('aria-haspopup', 'listbox'); k.setAttribute('aria-expanded', 'false');
   k.innerHTML = '<span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 14l7-7.5" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>';
   const naam = sel.getAttribute('aria-label') || sel.closest('label')?.querySelector('span')?.textContent || '';
-  const bij = () => { const o = sel.selectedOptions[0], t = o?.textContent || ''; k.firstChild.textContent = t; k.classList.toggle('leeg', !!o && !o.value); k.setAttribute('aria-label', `${naam}: ${t}`); k.disabled = sel.disabled; };
+  const bij = () => { const o = sel.selectedOptions[0], t = o?.textContent || ''; vul(k.firstChild, o); k.classList.toggle('leeg', !!o && !o.value); k.setAttribute('aria-label', `${naam}: ${t}`); k.disabled = sel.disabled; };
   // Ook bijwerken als de app de waarde of de opties zelf verandert
   Object.defineProperty(sel, 'value', { configurable: true, get() { return waarde.get.call(sel); }, set(v) { waarde.set.call(sel, v); bij(); } });
   new MutationObserver(bij).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
@@ -25,7 +32,7 @@ function toon(sel, k) {
   opties.forEach((o, i) => {
     const g = o.parentNode.tagName === 'OPTGROUP' ? o.parentNode : null;
     if (g && g !== groep) { const h = document.createElement('p'); h.textContent = g.label; l.append(h); } groep = g;
-    const d = document.createElement('div'); d.id = `${l.id}-${i}`; d.dataset.i = i; d.setAttribute('role', 'option'); d.setAttribute('aria-selected', o.selected); d.textContent = o.textContent; l.append(d);
+    const d = document.createElement('div'); d.id = `${l.id}-${i}`; d.dataset.i = i; d.setAttribute('role', 'option'); d.setAttribute('aria-selected', o.selected); d.setAttribute('aria-label', o.textContent); if (o.dataset.soort) d.dataset.soort = o.dataset.soort; vul(d, o); l.append(d);
   });
   // In een venster moet de lijst in het venster staan, anders is hij niet aan te klikken
   (k.closest('dialog') || document.body).append(l);

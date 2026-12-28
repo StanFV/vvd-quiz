@@ -133,7 +133,7 @@ function render() {
     // Per ronde een kopje in de lijst
     let g = 'Begin'; const groepen = new Map();
     for (const x of steps) { if (x.kind === 'round') g = x.title.replace(/\.$/, ''); else if (x.qid === 99 && x.kind === 'q') g = 'Einde'; if (!groepen.has(g)) groepen.set(g, []); groepen.get(g).push(x); }
-    sel.innerHTML = [...groepen].map(([n, l]) => `<optgroup label="${esc(n)}">${l.map(x => `<option value="${x.idx}">${esc(naam(x))}</option>`).join('')}</optgroup>`).join('');
+    sel.innerHTML = [...groepen].map(([n, l]) => `<optgroup label="${esc(n)}">${l.map(x => `<option value="${x.idx}"${'qa'.includes(x.kind) ? ` data-soort="${x.kind === 'a' ? 'antwoord' : 'vraag'}"` : ''}>${esc(naam(x))}</option>`).join('')}</optgroup>`).join('');
   }
   sel.value = M.idx; $('.vooruit').textContent = knopTekst(); $('.vooruit').style.visibility = M.idx === M.last && !dicht().length ? 'hidden' : ''; $('.terug').hidden = !(M.idx || M.sub);
   last = key; tick();

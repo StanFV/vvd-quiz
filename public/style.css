@@ -203,7 +203,11 @@ select[data-mooi]{position:absolute!important;width:1px!important;min-width:0!im
 .keuslijst.op{transform-origin:50% 100%}.keuslijst.weg{animation:roluit .13s ease-in both;pointer-events:none}
 .keuslijst p{position:sticky;top:0;z-index:1;background:var(--blauw);color:#fff;font-size:15px;padding:8px 14px}
 .keuslijst [data-i]{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;padding:9px 14px;cursor:pointer;transition:background .1s,padding .12s}
-.keuslijst .hier{background:var(--licht);padding-left:20px}
+.soort{display:inline-block;flex:none;font-size:.86em;line-height:1.1;padding:5px 8px;margin-right:4px;text-align:center;white-space:nowrap}
+.soort.vraag{background:var(--oranje);color:var(--blauw)}.soort.antwoord{background:var(--blauw);color:#fff}
+.keuslijst .soort{min-width:104px;margin:0}.keuslijst [data-soort] span{flex:1;min-width:0}
+.keuslijst [data-soort=antwoord]{background:var(--licht)}
+.keuslijst .hier{background:var(--licht);padding-left:20px}.keuslijst [data-soort].hier{box-shadow:inset 6px 0 0 var(--oranje)}
 .keuslijst [aria-selected=true]{background:var(--groen)}.keuslijst [aria-selected=true]::after{content:"✓"}
 @keyframes rolin{from{opacity:0;transform:scaleY(.6)}}
 @keyframes roluit{to{opacity:0;transform:scaleY(.7)}}
