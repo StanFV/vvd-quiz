@@ -37,7 +37,7 @@ function toon(sel, k) {
   // In een venster moet de lijst in het venster staan, anders is hij niet aan te klikken
   (k.closest('dialog') || document.body).append(l);
   if (l.showPopover) { l.popover = 'manual'; l.showPopover(); }
-  open = { sel, k, l, i: -1, zoek: '', t: 0 };
+  open = { sel, k, l, b: innerWidth, i: -1, zoek: '', t: 0 };
   k.setAttribute('aria-expanded', 'true'); k.setAttribute('aria-controls', l.id);
   plaats(); wijs(Math.max(0, sel.selectedIndex), true);
   l.onpointermove = e => { const d = e.target.closest('[data-i]'); if (d && +d.dataset.i !== open?.i) wijs(+d.dataset.i); };
@@ -85,9 +85,10 @@ addEventListener('pointerdown', e => { if (open && !open.l.contains(e.target) &&
 addEventListener('scroll', e => {
   if (!open || e.target === open.l) return;
   const r = open.k.getBoundingClientRect(), v = open.k.closest('dialog')?.getBoundingClientRect();
-  if (r.bottom < Math.max(0, v?.top ?? 0) || r.top > Math.min(innerHeight, v?.bottom ?? innerHeight)) sluit(); else plaats();
+  if (!open.k.closest('.bar') && (r.bottom < Math.max(0, v?.top ?? 0) || r.top > Math.min(innerHeight, v?.bottom ?? innerHeight))) sluit(); else plaats();
 }, true);
-addEventListener('resize', () => sluit());
+// Op een iPhone verandert de hoogte telkens als de adresbalk in- of uitklapt: dan blijft de lijst open. Alleen bij draaien sluit hij
+addEventListener('resize', () => { if (open) innerWidth === open.b ? plaats() : sluit(); });
 
 function venster(d) {
   if (!d.dataset.mooi) {

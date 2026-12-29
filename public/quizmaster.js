@@ -12,8 +12,8 @@ async function call(action = 'state', arg = {}) {
   const r = await rpc('quiz_master', { p_code: code, p_action: action, p_arg: arg });
   if (r.error === 'code') { code = null; store.set('quiz-code', null); login('Deze code klopt niet.'); return null; }
   fails = 0; $('#off').hidden = true;
-  // Heeft een andere quizmaster vragen aan- of uitgezet, dan de lijst opnieuw halen
-  const u = JSON.stringify(r.uit || []), oud = u !== uit && !r.steps;
+  // Zijn er vragen aan- of uitgezet of schermen bijgekomen, dan de lijst opnieuw halen
+  const u = JSON.stringify(r.uit || []), oud = !r.steps && (u !== uit || r.last !== steps.length - 1);
   if (r.steps) { steps = r.steps; uit = u; }
   if (n < seq && action === 'state') return r;
   end = r.left != null ? Date.now() + r.left * 1000 : null;

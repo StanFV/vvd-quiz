@@ -30,4 +30,8 @@ await A.locator('.keus').nth(1).tap();await lijst(A);await foto(A,'telefoon-lijs
 const v=await A.locator('select').nth(1).evaluate(e=>e.value);assert(v);assert.equal((await m('state')).teams.find(t=>t.token===T[0]).value[1],v);await foto(A,'telefoon');assert.equal(await A.evaluate(()=>document.documentElement.scrollWidth),390);
 // Beamer: kruisje bij volledig scherm
 await S.goto(U+'/presentatie');await S.click('#vol');await S.waitForFunction(()=>document.fullscreenElement);await S.mouse.move(300,300);await S.waitForFunction(()=>document.querySelector('#vol').textContent.includes('Sluit'));await foto(S,'beamer');await S.click('#vol');await S.waitForFunction(()=>!document.fullscreenElement);
+// Adresbalk van een telefoon klapt in of uit: de lijst blijft open en bij de knop. Draaien sluit hem
+{const T=await mk(440,760);await T.goto(U+'/quizmaster');await T.fill('input','test');await T.click('.knop');await T.waitForSelector('.bar .keus');await T.click('.bar .keus');await lijst(T);
+for(const h of [840,700]){await T.setViewportSize({width:440,height:h});await T.waitForTimeout(400);await lijst(T);const l=await T.locator('.keuslijst').boundingBox(),k=await T.locator('.bar .keus').boundingBox();assert(l.y>=0&&l.y+l.height<=k.y);}
+await T.setViewportSize({width:840,height:440});await T.waitForSelector('.keuslijst',{state:'detached'});}
 console.log('fouten',fouten);assert(!fouten.length);await m('reset');await b.close();
