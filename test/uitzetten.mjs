@@ -33,7 +33,7 @@ await zet(false,...ronde(2).filter(q=>q<99));p=await loop();const i2=p.findIndex
 const a2=(await rpc('quiz_join',{p_name:'Een'})).token;await rpc('quiz_join',{p_name:'Twee'});const T=(await m()).teams.find(t=>t.name==='Een').id;
 await zet(false,...ronde(9));await m('points',{team:T,qid:23,points:1});p=await loop();assert.deepEqual(p.slice(-2).map(x=>x.k),['a','final']);assert(!p.some(x=>x.t==='Tussenstand na ronde 8.'));
 let s=await m();while(s.sub<s.step.subs)s=await next();const e=await rpc('quiz_player',{p_token:a2});assert.equal(e.rondewinst.n,8);assert.equal(e.rondewinst.teams[0].name,'Een');assert.equal(e.ronde.length,ronde(7).length);
-await m('reset');await zet(true,...ronde(8));assert.equal(await pub(),begin);
+await m('reset');await zet(true,...ronde(9));assert.equal(await pub(),begin);
 // Tijdens de quiz: vraag in beeld uit gaat door, de punten vervallen, nummers van gestelde vragen blijven
 const C=(await rpc('quiz_join',{p_name:'Drie'})).token,D=(await m()).teams[0].id;await next();await next();await m('points',{team:D,qid:1,points:1});await next();assert.equal((await m()).step.qid,2);
 s=await zet(false,2);assert.equal(s.step.qid,3);assert.equal(s.step.nr,3);assert.equal((await rpc('quiz_player',{p_token:C})).step.nr,3);
