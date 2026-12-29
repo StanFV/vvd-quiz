@@ -47,6 +47,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/013_achter_de_schermen.sql` | Ronde 8 met grappen van de campagne, na Het jaar 2026. Verschuift `quiz.steps`, dus alleen uitvoeren na 012 en als er geen quiz loopt |
 | `supabase/migrations/014_vragen_uitzetten.sql` | Vragen uitzetten (`quiz.questions.active`). Vervangt `quiz.results`, `quiz.round_json`, `quiz.round_winners` en `quiz_master` |
 | `supabase/migrations/015_tjeerd.sql` | Tjeerd als deelnemer |
+| `supabase/migrations/016_wijnronde.sql` | Ronde De wijnproeverij, voor VVD-iconen. Kan er ook bij als de quiz al loopt, zolang die nog niet bij VVD-iconen is |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
 | `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML |
 | `test/` | Lokale server en tests |
@@ -68,17 +69,17 @@ Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren
 
 **Meelopen:** `quiz.state` heeft één rij met de huidige stap (`idx`), de substap (`sub`, voor hints en de klok) en een teller (`rev`). Telefoons en de presentatie vragen elke seconde de stand op. Is `rev` gelijk gebleven, dan krijgen ze een kort antwoord. Verhoog `rev` dus altijd als je `quiz.state` met de hand aanpast.
 
-**Volgorde:** `quiz.steps` heeft 105 stappen: aanmelden, per ronde een titel, de vragen, "Tijd is om", de antwoorden en een tussenstand, en daarna de gelijkspelvraag (`qid` 99) en de einduitslag. De gelijkspelvraag wordt overgeslagen als er één winnaar is.
+**Volgorde:** `quiz.steps` heeft 116 stappen: aanmelden, per ronde een titel, de vragen, "Tijd is om", de antwoorden en een tussenstand, en daarna de gelijkspelvraag (`qid` 99) en de einduitslag. De gelijkspelvraag wordt overgeslagen als er één winnaar is.
 
 **Vragen uitzetten:** de quizmaster zet via de knop Vragen losse vragen, opdrachten of een hele ronde uit (`quiz.questions.active`). `quiz.skip()` bepaalt welke schermen vervallen en `quiz.hernummer()` zet de nummers, titels en aantallen in `quiz.steps.pub` opnieuw. Wat al in beeld is geweest, houdt zijn nummer. De keuze blijft staan na Quiz leegmaken. Voeg je zelf een vraag toe, roep dan daarna `quiz.hernummer(0)` aan. Gebruik nooit `idx + 1` voor het volgende scherm.
 
 **Opdrachten:** `qid` 101 t/m 104, met een uitroepteken in de pijl in plaats van een nummer. Bij type `opdracht` (Het schandaal, De hoofdelijke stemming, Hard van horen) geeft de quizmaster zelf de punten. De substappen hangen af van het aantal teams (`quiz.subs()`), en `quiz.beurt()` zegt wie er aan de beurt is. De geheime tekst staat in `ans.items` en gaat wel naar het grote scherm, maar nooit naar een telefoon. Bij type `raden` (Ken je teamgenoot) vult eerst één teamgenoot in (`zelf`), daarna gokt het team (`gok`) en de app telt de punten.
 
-**Vraagnummers:** de speler ziet `nr` en `van` uit `quiz.steps.pub`, niet `qid`. De ronde VVD-iconen heeft `qid` 24 t/m 33 en staat voor Muziek.
+**Vraagnummers:** de speler ziet `nr` en `van` uit `quiz.steps.pub`, niet `qid`. De ronde VVD-iconen heeft `qid` 24 t/m 33 en staat voor Muziek. De wijnproeverij heeft `qid` 36 t/m 39 en staat voor VVD-iconen.
 
 **Fragmenten:** staat er een `v` in `ans.show` (het id van een YouTube-video), dan staat de video op het grote scherm naast het antwoord. Een extra klik van de quizmaster start hem. Het id gaat pas bij het antwoord mee, want de titel van een video kan het antwoord verraden. De quizmaster heeft een link als reserve.
 
-**Grote foto:** staat er een `foto` in `pub` of in `ans.show`, dan staat die groot rechts naast de vraag of het antwoord. Geef een foto die het antwoord verraadt een naam die niet te raden is, want `public/img` is openbaar.
+**Grote foto:** staat er een `foto` in `pub` of in `ans.show`, dan staat die groot rechts naast de vraag of het antwoord. Dat werkt niet bij `tf`, want dan vallen de stellingen weg. Geef een foto die het antwoord verraadt een naam die niet te raden is, want `public/img` is openbaar.
 
 **Onthulling:** bij elke tussenstand en de einduitslag klikt de quizmaster plek 3, 2 en 1 los open. Het aantal substappen komt uit `quiz.subs()` en hangt af van het aantal plekken in de top 3 (gedeelde plekken gaan samen open). `quiz.reveal_json()` stuurt teams op een geheime plek niet mee naar telefoons en presentatie, alleen het aantal in `geheim`. De quizmaster ziet alles al.
 
@@ -92,13 +93,13 @@ Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren
 
 | Type | Vragen | Punten |
 |---|---|---|
-| `text` | 1, 2, 4, 9, 11 t/m 14, 17 t/m 23, 27 t/m 30 | 1 per goed onderdeel |
-| `choice`, `tf`, `match`, `numbers` | 5, 15, 25, 26 en 31 t/m 33, 16, 10, 6 | 1 per goed onderdeel |
+| `text` | 1, 2, 4, 9, 11 t/m 14, 17 t/m 23, 27 t/m 30, 39 | 1 per goed onderdeel |
+| `choice`, `tf`, `match`, `numbers` | 5, 15, 25, 26, 31 t/m 33 en 36, 16 en 38, 10, 6 | 1 per goed onderdeel |
 | `hint` | 3, 24 | Eén gok per hint. De eerste goede gok telt: 3, 2 of 1 punt |
 | `list` | 7 | 60 seconden, 3 punten voor het team met de meeste kernen |
 | `opdracht` | 101, 103, 104 | Quizmaster geeft 0 t/m 3 punten |
 | `raden` | 102 | 1 per goede gok over een teamgenoot |
-| `closest` | 8, 99 | 1 punt voor wie het dichtstbij zit (99 beslist alleen gelijkspel) |
+| `closest` | 8, 37, 99 | 1 punt voor wie het dichtstbij zit (99 beslist alleen gelijkspel) |
 
 **Nakijken:** per onderdeel staat in `ans.parts` een patroon (`re`) en/of een lijst goede antwoorden (`any`). Hoofdletters, accenten en leestekens tellen niet mee en kleine typfouten mogen. De quizmaster kan punten aanpassen, dat komt in `quiz.overrides`. Het resultaat wordt bij het opslaan bewaard in `quiz.answers.hits`. Verander je later wat goed is, dan worden bestaande antwoorden niet opnieuw nagekeken.
 
@@ -122,12 +123,12 @@ Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pa
 
 **Een vraag of antwoord:**
 1. Pas `test/seed.py` aan en draai `npm run seed`. Dat schrijft `002_vragen.sql` opnieuw.
-2. Draai `npm run logic` en werk zo nodig de antwoorden in `test/logic.mjs` bij. Het totaal hoort 47 punten te zijn, zonder de opdrachten en de VVD-iconen (12 punten). Dat controleert `seed.py`.
+2. Draai `npm run logic` en werk zo nodig de antwoorden in `test/logic.mjs` bij. Het totaal hoort 47 punten te zijn, zonder de opdrachten en de VVD-iconen (12 punten) en de wijnen (6 punten). Dat controleert `seed.py`.
 3. Een push verandert **de live database niet**. Werk daar de rij in `quiz.questions` bij (`pub` en `ans`), alleen als er geen quiz loopt.
 
 **Een deelnemer of foto:** knip het hoofd uit met `python3 hoofden.py naam=foto.jpg` en voeg in een nieuwe migratie een rij toe aan `quiz.people` (of zet `photo` op `true`). Zonder foto krijgt iemand een hoofd met initialen. De quizmaster kan ook in de app mensen toevoegen.
 
-**De database:** voeg een nieuwe migratie toe (`016_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+**De database:** voeg een nieuwe migratie toe (`017_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
 
 **De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
 
