@@ -32,7 +32,7 @@ async function deelnemers() {
   try { const r = await rpc('quiz_teams', { p_code: code, p_action: 'state', p_arg: {} }); if (r.people) neem(r); } catch { return; }
   render();
   // Staat het menu open, dan komen nieuwe teams er vanzelf bij, behalve als je net iets kiest of typt
-  if (dlg.open && dlg.dataset.menu && !$('.keuslijst') && document.activeElement?.tagName !== 'INPUT' && dlg.dataset.menu !== menuSleutel()) indeling();
+  if (dlg.open && dlg.dataset.menu && !$('.keuslijst') && !/INPUT|SELECT/.test(document.activeElement?.tagName) && dlg.dataset.menu !== menuSleutel()) indeling();
 }
 const neem = r => { P = r.people; if ('open' in r) open = r.open; };
 const menuSleutel = () => JSON.stringify([P, M.teams.map(t => [t.id, t.name, t.online])]);

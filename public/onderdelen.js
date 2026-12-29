@@ -1,8 +1,10 @@
 /* Keuzelijsten en vensters in VVD-stijl. Werkt vanzelf op de hele pagina:
    - elke gewone <select> krijgt een eigen knop en lijst. De select blijft bestaan en houdt de waarde, dus onchange en .value werken gewoon
+   - op een telefoon of tablet ligt de echte select onzichtbaar over de knop, zodat het toestel zijn eigen lijst opent. Dat werkt daar altijd
    - een <option> met data-soort="vraag" of "antwoord" krijgt een gekleurd label van het deel voor de dubbele punt
    - elke <dialog> krijgt een kruisje en sluit ook met een klik ernaast */
 const waarde = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+const TIK = matchMedia('(hover: none) and (pointer: coarse)').matches;
 let open = null, nr = 0;
 
 // Zet de tekst van een optie in een regel, met een gekleurd label als hij een soort heeft
@@ -12,16 +14,21 @@ function vul(el, o) {
   const b = document.createElement('b'), s = document.createElement('span'); b.className = 'soort ' + o.dataset.soort; b.textContent = t.slice(0, i); s.textContent = t.slice(i + 2); el.append(b, ' ', s);
 }
 function maak(sel) {
-  sel.dataset.mooi = '1'; sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
-  const k = document.createElement('button'); k.type = 'button'; k.className = 'keus'; k.id = 'keus' + ++nr;
-  k.setAttribute('role', 'combobox'); k.setAttribute('aria-haspopup', 'listbox'); k.setAttribute('aria-expanded', 'false');
+  sel.dataset.mooi = '1';
+  const k = document.createElement(TIK ? 'div' : 'button'); k.className = TIK ? 'keus tik' : 'keus'; k.id = 'keus' + ++nr;
+  if (!TIK) {
+    k.type = 'button'; sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    k.setAttribute('role', 'combobox'); k.setAttribute('aria-haspopup', 'listbox'); k.setAttribute('aria-expanded', 'false');
+  }
   k.innerHTML = '<span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 14l7-7.5" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>';
   const naam = sel.getAttribute('aria-label') || sel.closest('label')?.querySelector('span')?.textContent || '';
-  const bij = () => { const o = sel.selectedOptions[0], t = o?.textContent || ''; vul(k.firstChild, o); k.classList.toggle('leeg', !!o && !o.value); k.setAttribute('aria-label', `${naam}: ${t}`); k.disabled = sel.disabled; };
+  const bij = () => { const o = sel.selectedOptions[0], t = o?.textContent || ''; vul(k.firstChild, o); k.classList.toggle('leeg', !!o && !o.value); if (!TIK) { k.setAttribute('aria-label', `${naam}: ${t}`); k.disabled = sel.disabled; } };
   // Ook bijwerken als de app de waarde of de opties zelf verandert
   Object.defineProperty(sel, 'value', { configurable: true, get() { return waarde.get.call(sel); }, set(v) { waarde.set.call(sel, v); bij(); } });
   new MutationObserver(bij).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
-  sel.addEventListener('change', bij); sel.addEventListener('focus', () => k.focus()); sel.after(k); bij();
+  sel.addEventListener('change', bij);
+  if (TIK) { k.firstChild.setAttribute('aria-hidden', 'true'); sel.after(k); k.append(sel); return bij(); }
+  sel.addEventListener('focus', () => k.focus()); sel.after(k); bij();
   k.onclick = e => { e.preventDefault(); open?.k === k ? sluit() : toon(sel, k); };
   k.onkeydown = e => toets(e, sel, k);
 }

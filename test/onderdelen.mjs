@@ -26,7 +26,9 @@ await Q.click('.vooruit');await Q.waitForFunction(()=>document.querySelector('.b
 await Q.click('.bar .keus');await lijst(Q);await Q.click('.keuslijst >> text=Einduitslag');await venster(Q,true);assert.match(await Q.textContent('.bar .keus'),/Vraag 1/);await Q.click('.sluit');await venster(Q,false);assert.equal((await m('state')).idx,2);
 // Telefoon: vraag 10
 const st=(await m('state',{full:true})).steps;await m('goto',{idx:st.find(x=>x.kind==='q'&&x.qid===10).idx});await A.goto(`${U}/#t=${T[0]}`);await A.waitForSelector('.keus');
-await A.locator('.keus').nth(1).tap();await lijst(A);await foto(A,'telefoon-lijst');await A.locator('.keuslijst [data-i]').nth(2).tap();await A.waitForSelector('text=✓ Opgeslagen');
+// Op een telefoon ligt de echte select over de knop, zodat het toestel zijn eigen lijst opent
+const raak=(p,s)=>p.evaluate(s=>{const e=document.querySelector(s);e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return [.05,.5,.95].every(x=>document.elementFromPoint(r.x+r.width*x,r.y+r.height/2).tagName==='SELECT')},s);
+assert(await raak(A,'.keus.tik'));await A.locator('select').nth(1).selectOption({index:2});await A.waitForSelector('text=✓ Opgeslagen');
 const v=await A.locator('select').nth(1).evaluate(e=>e.value);assert(v);assert.equal((await m('state')).teams.find(t=>t.token===T[0]).value[1],v);await foto(A,'telefoon');assert.equal(await A.evaluate(()=>document.documentElement.scrollWidth),390);
 // Beamer: kruisje bij volledig scherm
 await S.goto(U+'/presentatie');await S.click('#vol');await S.waitForFunction(()=>document.fullscreenElement);await S.mouse.move(300,300);await S.waitForFunction(()=>document.querySelector('#vol').textContent.includes('Sluit'));await foto(S,'beamer');await S.click('#vol');await S.waitForFunction(()=>!document.fullscreenElement);
@@ -34,4 +36,6 @@ await S.goto(U+'/presentatie');await S.click('#vol');await S.waitForFunction(()=
 {const T=await mk(440,760);await T.goto(U+'/quizmaster');await T.fill('input','test');await T.click('.knop');await T.waitForSelector('.bar .keus');await T.click('.bar .keus');await lijst(T);
 for(const h of [840,700]){await T.setViewportSize({width:440,height:h});await T.waitForTimeout(400);await lijst(T);const l=await T.locator('.keuslijst').boundingBox(),k=await T.locator('.bar .keus').boundingBox();assert(l.y>=0&&l.y+l.height<=k.y);}
 await T.setViewportSize({width:840,height:440});await T.waitForSelector('.keuslijst',{state:'detached'});}
+{const T=await mk(440,760,true);await T.goto(U+'/quizmaster');await T.fill('input','test');await T.click('.knop');await T.waitForSelector('.bar .keus.tik');assert(await raak(T,'.bar .keus'));const i=(await m('state')).idx;
+await T.selectOption('.bar select',String(i+1));await T.waitForFunction(()=>!document.querySelector('.bar .knop').disabled);await T.waitForTimeout(500);assert.equal((await m('state')).idx,i+1);}
 console.log('fouten',fouten);assert(!fouten.length);await m('reset');await b.close();

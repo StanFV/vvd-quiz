@@ -49,7 +49,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/015_tjeerd.sql` | Tjeerd als deelnemer |
 | `supabase/migrations/016_wijnronde.sql` | Ronde De wijnproeverij, voor VVD-iconen. Kan er ook bij als de quiz al loopt, zolang die nog niet bij VVD-iconen is |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
-| `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML |
+| `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML. Op een telefoon of tablet opent het toestel zijn eigen lijst, want de onze ging op een iPhone niet altijd open |
 | `test/` | Lokale server en tests |
 
 ## Hoe het werkt
@@ -142,7 +142,7 @@ VVD-huisstijl, gelijk aan de presentatie van de quiz.
 - Lettertype Aeonik Bold (ingekort tot Latijnse tekens), titels eindigen met een punt
 - Elk scherm heeft een thema: `o` oranje, `b` blauw, `w` wit. De antwoorden van een ronde hebben een ander thema dan de vragen
 - Kaarten hebben rechte hoeken en een harde schaduw, het vraagnummer staat in de VVD-pijl
-- Gebruik geen standaardlijsten of -vensters van de browser. Elk venster heeft een kruisje
+- Gebruik geen standaardlijsten of -vensters van de browser, behalve de keuzelijst op telefoons. Elk venster heeft een kruisje
 - Geen los label of kopje boven een titel
 - Geen lange gedachtestrepen in teksten en geen komma voor "en" in een opsomming
 - Het spelersportaal is gemaakt voor een smalle telefoon, het quizmasterportaal voor een laptop achter de schermen (antwoorden zijn daar zichtbaar, dus niet op de beamer) en de presentatie voor een beamer in 16:9
