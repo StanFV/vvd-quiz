@@ -36,6 +36,16 @@ await S.goto(U+'/presentatie');await S.click('#vol');await S.waitForFunction(()=
 {const T=await mk(440,760);await T.goto(U+'/quizmaster');await T.fill('input','test');await T.click('.knop');await T.waitForSelector('.bar .keus');await T.click('.bar .keus');await lijst(T);
 for(const h of [840,700]){await T.setViewportSize({width:440,height:h});await T.waitForTimeout(400);await lijst(T);const l=await T.locator('.keuslijst').boundingBox(),k=await T.locator('.bar .keus').boundingBox();assert(l.y>=0&&l.y+l.height<=k.y);}
 await T.setViewportSize({width:840,height:440});await T.waitForSelector('.keuslijst',{state:'detached'});}
-{const T=await mk(440,760,true);await T.goto(U+'/quizmaster');await T.fill('input','test');await T.click('.knop');await T.waitForSelector('.bar .keus.tik');assert(await raak(T,'.bar .keus'));const i=(await m('state')).idx;
-await T.selectOption('.bar select',String(i+1));await T.waitForFunction(()=>!document.querySelector('.bar .knop').disabled);await T.waitForTimeout(500);assert.equal((await m('state')).idx,i+1);}
+{const T=await mk(440,760,true);await T.goto(U+'/quizmaster');await T.fill('input','test');await T.click('.knop');await T.waitForSelector('.bar .keus');await m('goto',{idx:0});await T.waitForFunction(()=>/Aanmelden/.test(document.querySelector('.bar .keus').textContent));
+// De quizmaster krijgt ook op een telefoon de VVD-lijst
+await T.locator('.bar .keus').tap();await lijst(T);await T.waitForTimeout(1200);await lijst(T);await foto(T,'quizmaster-telefoon');await T.locator('.keuslijst [data-i="1"]').tap();await dicht(T);await T.waitForFunction(()=>/Ronde 1/.test(document.querySelector('.bar .keus').textContent));assert.equal((await m('state')).idx,1);
+// Open, meteen weer dicht en ernaast tikken is geen storing
+await T.locator('.bar .keus').tap();await T.locator('.bar .keus').tap();await dicht(T);await T.locator('.bar .keus').tap();await lijst(T);await T.touchscreen.tap(220,20);await dicht(T);await T.waitForTimeout(1200);assert.equal(await T.locator('.keus.tik').count(),0);
+// In een venster
+await T.locator('[data-indeling]').tap();await T.locator('dialog .keus').first().tap();await T.waitForSelector('dialog .keuslijst:not(.weg)');await T.waitForTimeout(600);await T.waitForSelector('dialog .keuslijst:not(.weg)');await T.locator('dialog .keuslijst [data-i="1"]').tap();await dicht(T);await T.waitForTimeout(500);await T.locator('.sluit').tap();await venster(T,false);
+// Komt de lijst niet in beeld, dan neemt de lijst van het toestel het over, ook na verversen
+await T.addStyleTag({content:'.keuslijst{display:none!important}'});await T.locator('.bar .keus').tap();await T.waitForSelector('.bar .keus.tik');assert(await raak(T,'.bar .keus'));assert(/Ronde 1/.test(await T.textContent('.bar .keus span')));
+await T.selectOption('.bar select','2');await T.waitForFunction(()=>/Vraag 1/.test(document.querySelector('.bar .keus span').textContent));await T.reload();await T.waitForSelector('.bar .keus.tik');assert.equal((await m('state')).idx,2);
+// Krijgt de knop geen klik, dan ook
+await T.evaluate(()=>localStorage.removeItem('keus-toestel'));await T.reload();await T.waitForSelector('.bar .keus:not(.tik)');await T.evaluate(()=>document.querySelector('.bar .keus').addEventListener('click',e=>e.stopImmediatePropagation(),true));await T.evaluate(()=>document.addEventListener('click',e=>e.stopPropagation(),true));await T.locator('.bar .keus').tap();await T.waitForSelector('.bar .keus.tik');}
 console.log('fouten',fouten);assert(!fouten.length);await m('reset');await b.close();

@@ -49,7 +49,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/015_tjeerd.sql` | Tjeerd als deelnemer |
 | `supabase/migrations/016_wijnronde.sql` | Ronde De wijnproeverij, voor VVD-iconen. Kan er ook bij als de quiz al loopt, zolang die nog niet bij VVD-iconen is |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
-| `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML. Op een telefoon of tablet opent het toestel zijn eigen lijst, want de onze ging op een iPhone niet altijd open |
+| `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML. Op telefoons van teams opent het toestel zijn eigen lijst. De quizmaster krijgt ook op een telefoon de VVD-lijst (`data-lijst` in `quizmaster.html`), maar gaat die niet goed open, dan stapt dat toestel vanzelf over op zijn eigen lijst (`nood()`) |
 | `test/` | Lokale server en tests |
 
 ## Hoe het werkt

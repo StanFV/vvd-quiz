@@ -1,10 +1,13 @@
 /* Keuzelijsten en vensters in VVD-stijl. Werkt vanzelf op de hele pagina:
    - elke gewone <select> krijgt een eigen knop en lijst. De select blijft bestaan en houdt de waarde, dus onchange en .value werken gewoon
    - op een telefoon of tablet ligt de echte select onzichtbaar over de knop, zodat het toestel zijn eigen lijst opent. Dat werkt daar altijd
+   - met <body data-lijst="vvd"> krijgt een telefoon toch de VVD-lijst. Komt die niet goed in beeld, dan gebruikt dat toestel voortaan zijn eigen lijst
    - een <option> met data-soort="vraag" of "antwoord" krijgt een gekleurd label van het deel voor de dubbele punt
    - elke <dialog> krijgt een kruisje en sluit ook met een klik ernaast */
 const waarde = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
 const TIK = matchMedia('(hover: none) and (pointer: coarse)').matches;
+const NOOD = 'keus-toestel', lees = () => { try { return localStorage.getItem(NOOD); } catch { return null; } };
+let eigen = TIK && (document.body.dataset.lijst !== 'vvd' || !!lees());
 let open = null, nr = 0;
 
 // Zet de tekst van een optie in een regel, met een gekleurd label als hij een soort heeft
@@ -15,22 +18,41 @@ function vul(el, o) {
 }
 function maak(sel) {
   sel.dataset.mooi = '1';
-  const k = document.createElement(TIK ? 'div' : 'button'); k.className = TIK ? 'keus tik' : 'keus'; k.id = 'keus' + ++nr;
-  if (!TIK) {
-    k.type = 'button'; sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+  const k = document.createElement(TIK ? 'div' : 'button'); k.className = 'keus'; k.id = 'keus' + ++nr;
+  if (!eigen) {
+    if (TIK) k.tabIndex = 0; else k.type = 'button';
+    sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
     k.setAttribute('role', 'combobox'); k.setAttribute('aria-haspopup', 'listbox'); k.setAttribute('aria-expanded', 'false');
   }
   k.innerHTML = '<span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 14l7-7.5" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>';
   const naam = sel.getAttribute('aria-label') || sel.closest('label')?.querySelector('span')?.textContent || '';
-  const bij = () => { const o = sel.selectedOptions[0], t = o?.textContent || ''; vul(k.firstChild, o); k.classList.toggle('leeg', !!o && !o.value); if (!TIK) { k.setAttribute('aria-label', `${naam}: ${t}`); k.disabled = sel.disabled; } };
+  const bij = () => { const o = sel.selectedOptions[0], t = o?.textContent || ''; vul(k.firstChild, o); k.classList.toggle('leeg', !!o && !o.value); if (!k.classList.contains('tik')) { k.setAttribute('aria-label', `${naam}: ${t}`); k.disabled = sel.disabled; } };
   // Ook bijwerken als de app de waarde of de opties zelf verandert
   Object.defineProperty(sel, 'value', { configurable: true, get() { return waarde.get.call(sel); }, set(v) { waarde.set.call(sel, v); bij(); } });
   new MutationObserver(bij).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
   sel.addEventListener('change', bij);
-  if (TIK) { k.firstChild.setAttribute('aria-hidden', 'true'); sel.after(k); k.append(sel); return bij(); }
+  if (eigen) { sel.after(k); toestel(sel, k); return bij(); }
   sel.addEventListener('focus', () => k.focus()); sel.after(k); bij();
-  k.onclick = e => { e.preventDefault(); open?.k === k ? sluit() : toon(sel, k); };
+  k.onclick = e => { if (k.classList.contains('tik')) return; e.preventDefault(); k.tik = 0; if (open?.k === k) { open.door = true; sluit(); } else { toon(sel, k); if (TIK) controle(sel, k, open); } };
+  // Wel getikt maar geen klik gekregen: dan ook de lijst van het toestel
+  if (TIK) { k.onpointerup = () => { const n = k.tik = Date.now(); setTimeout(() => { if (k.tik === n) nood(); }, 900); }; k.onpointercancel = () => k.tik = 0; }
   k.onkeydown = e => toets(e, sel, k);
+}
+// Legt de echte select over de knop
+function toestel(sel, k) {
+  for (const a of ['role', 'aria-haspopup', 'aria-expanded', 'aria-controls', 'aria-activedescendant', 'aria-label', 'tabindex']) k.removeAttribute(a);
+  sel.removeAttribute('aria-hidden'); sel.removeAttribute('tabindex'); k.firstChild.setAttribute('aria-hidden', 'true'); k.classList.add('tik'); k.append(sel);
+}
+function nood() {
+  if (eigen) return; eigen = true; try { localStorage.setItem(NOOD, '1'); } catch {} sluit(true);
+  document.querySelectorAll('select[data-mooi]').forEach(s => { const k = s.nextElementSibling; if (k?.classList.contains('keus')) toestel(s, k); });
+}
+// Staat de lijst even na de tik echt in beeld? Zo niet, en sloot de quizmaster hem niet zelf, dan nood()
+function controle(sel, k, o) {
+  setTimeout(() => {
+    if (o.door || !k.isConnected) return; const r = o.l.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (open !== o || r.height < 40 || !o.l.contains(document.elementFromPoint(x, y))) nood();
+  }, 400);
 }
 function toon(sel, k) {
   sluit(true);
@@ -43,7 +65,7 @@ function toon(sel, k) {
   });
   // In een venster moet de lijst in het venster staan, anders is hij niet aan te klikken
   (k.closest('dialog') || document.body).append(l);
-  if (l.showPopover) { l.popover = 'manual'; l.showPopover(); }
+  if (l.showPopover && !(TIK && !k.closest('dialog'))) { l.popover = 'manual'; l.showPopover(); }
   open = { sel, k, l, b: innerWidth, i: -1, zoek: '', t: 0 };
   k.setAttribute('aria-expanded', 'true'); k.setAttribute('aria-controls', l.id);
   plaats(); wijs(Math.max(0, sel.selectedIndex), true);
@@ -65,7 +87,7 @@ function wijs(i, midden) {
 }
 const zicht = () => open.l.querySelector('.hier')?.scrollIntoView({ block: 'nearest' });
 function kies(i) {
-  const { sel, k } = open, anders = sel.selectedIndex !== i; sluit(); k.focus({ preventScroll: true });
+  open.door = true; const { sel, k } = open, anders = sel.selectedIndex !== i; sluit(); k.focus({ preventScroll: true });
   if (anders) { sel.selectedIndex = i; sel.dispatchEvent(new Event('change', { bubbles: true })); }
 }
 function sluit(meteen) {
@@ -87,7 +109,7 @@ function toets(e, sel, k) {
     const i = [...sel.options].findIndex(x => x.textContent.toLowerCase().startsWith(o.zoek)); if (i >= 0) { wijs(i); zicht(); }
   }
 }
-addEventListener('pointerdown', e => { if (open && !open.l.contains(e.target) && !open.k.contains(e.target)) sluit(); }, true);
+addEventListener('pointerdown', e => { if (open && !open.l.contains(e.target) && !open.k.contains(e.target)) { open.door = true; sluit(); } }, true);
 // Schuift de pagina of het venster, dan schuift de lijst mee tot de knop uit beeld is
 addEventListener('scroll', e => {
   if (!open || e.target === open.l) return;
