@@ -46,6 +46,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/012_vvd_iconen.sql` | Ronde 5 met tien vragen en fragmenten. Verschuift `quiz.steps`, dus alleen uitvoeren na 011 en als er geen quiz loopt. Vervangt `quiz.round_json` en `quiz_master` |
 | `supabase/migrations/013_achter_de_schermen.sql` | Ronde 8 met grappen van de campagne, na Het jaar 2026. Verschuift `quiz.steps`, dus alleen uitvoeren na 012 en als er geen quiz loopt |
 | `supabase/migrations/014_vragen_uitzetten.sql` | Vragen uitzetten (`quiz.questions.active`). Vervangt `quiz.results`, `quiz.round_json`, `quiz.round_winners` en `quiz_master` |
+| `supabase/migrations/015_tjeerd.sql` | Tjeerd als deelnemer |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
 | `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML |
 | `test/` | Lokale server en tests |
@@ -126,7 +127,7 @@ Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pa
 
 **Een deelnemer of foto:** knip het hoofd uit met `python3 hoofden.py naam=foto.jpg` en voeg in een nieuwe migratie een rij toe aan `quiz.people` (of zet `photo` op `true`). Zonder foto krijgt iemand een hoofd met initialen. De quizmaster kan ook in de app mensen toevoegen.
 
-**De database:** voeg een nieuwe migratie toe (`015_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+**De database:** voeg een nieuwe migratie toe (`016_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
 
 **De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
 

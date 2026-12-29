@@ -11,9 +11,9 @@ for(const [p,n] of [[A,'De Kalkovens'],[B,'Oranje Boven']]){await p.goto(U);awai
 await A.waitForSelector('.rivalen >> text=Oranje Boven');await foto(A,'wachten',true);
 await Q.goto(U+'/quizmaster');await Q.fill('input','test');await Q.click('.knop');await Q.click('[data-indeling]');
 await Q.fill('[data-nieuw=team] input','De Lijstduwers');await Q.click('[data-nieuw=team] button');await Q.waitForSelector('.teams .naam >> text=De Lijstduwers');
-for(const [n,l] of [['De Kalkovens',['erik','berrie','jeanet']],['Oranje Boven',['hannibal','martijn','ruben']],['De Lijstduwers',['bert','gea','rien','werner','michel']]])for(const x of l){await T(n).locator('select').selectOption(x);await Q.waitForSelector(`[data-los=${x}]`);await Q.waitForTimeout(100)}
+for(const [n,l] of [['De Kalkovens',['erik','berrie','jeanet']],['Oranje Boven',['hannibal','martijn','ruben']],['De Lijstduwers',['bert','gea','rien','werner','michel','tjeerd']]])for(const x of l){await T(n).locator('select').selectOption(x);await Q.waitForSelector(`[data-los=${x}]`);await Q.waitForTimeout(100)}
 await Q.waitForSelector('dialog >> text=Iedereen zit in een team');
-for(const p of [A,B])await p.waitForFunction(()=>document.querySelectorAll('main>.dansers figure').length===3&&document.querySelectorAll('.rivalen figure').length===8);
+for(const p of [A,B])await p.waitForFunction(()=>document.querySelectorAll('main>.dansers figure').length===3&&document.querySelectorAll('.rivalen figure').length===9);
 await foto(Q,'indeling');
 // Iemand weghalen en terugzetten, telefooncode en verwijderen met Annuleer: het menu blijft open
 await Q.click('[data-los=bert]');await Q.waitForSelector('[data-los=bert]',{state:'detached'});await foto(Q,'los');await T('De Lijstduwers').locator('select').selectOption('bert');await Q.waitForSelector('[data-los=bert]');
@@ -25,7 +25,7 @@ await Q.click('#nee');
 // Slotje
 await Q.click('[data-slot]');await Q.waitForSelector('[data-slot][aria-checked=false]');const L=await mk(390,780);await L.goto(U);await L.fill('[name=n]','Te Laat');await L.click('.knop');await L.waitForSelector('text=Aanmelden is gesloten');await foto(L,'dicht',true);await foto(Q,'slot-dicht');
 await Q.click('[data-slot]');await Q.waitForSelector('[data-slot][aria-checked=true]');
-await S.waitForFunction(()=>document.querySelectorAll('.vloer figure').length===11);await S.waitForTimeout(700);
+await S.waitForFunction(()=>document.querySelectorAll('.vloer figure').length===12);await S.waitForTimeout(700);
 await Promise.all([foto(Q,'quizmaster'),foto(A,'lobby',true),foto(S,'scherm')]);
 const st=await m('state',{full:true}),wint=st.teams.find(t=>t.name==='De Lijstduwers').id;await m('points',{team:wint,qid:2,points:1});await m('goto',{idx:st.last});for(let sub=0;sub<3;sub++)await m('next',{idx:st.last,sub});
 await S.waitForSelector('.p1:not(.dicht) figure');await A.waitForSelector('.dansers figure >> nth=4');await S.waitForTimeout(900);await Promise.all([foto(S,'finale'),foto(A,'winnaar',true)]);

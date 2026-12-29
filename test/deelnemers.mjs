@@ -14,7 +14,7 @@ await b('assign',{person:'bert',team:id('Oranje')});assert.equal(await team('ber
 await b('assign',{person:'bert',team:id('Blauw')});assert.equal(await team('bert'),'Blauw');await b('assign',{person:'bert',team:''});assert.equal(await team('bert'),null);
 assert((await b('team',{name:'Groen'})).people);assert((await b('team',{name:'groen'})).error);
 const g=(await b('guest',{name:'Partner Een'})).people.at(-1);assert(g.id.startsWith('gast-'));assert((await b('guest',{name:'partner een'})).error);
-await b('unguest',{person:'erik'});await b('unguest',{person:g.id});assert.equal((await rpc('quiz_people')).length,11);
+await b('unguest',{person:'erik'});await b('unguest',{person:g.id});assert.equal((await rpc('quiz_people')).length,12);
 // Ook na de start kan de quizmaster nog schuiven. Een team weg of de quiz leeg: de mensen zijn weer vrij
 await rpc('quiz_master',{p_code:'test',p_action:'next',p_arg:'{"idx":0,"sub":0}'});await b('assign',{person:'erik',team:id('Blauw')});assert.equal(await team('erik'),'Blauw');
 await rpc('quiz_master',{p_code:'test',p_action:'remove',p_arg:JSON.stringify({team:id('Blauw')})});assert.equal(await team('erik'),null);
