@@ -176,6 +176,11 @@ dialog.breed{max-width:min(760px,94vw);width:100%;max-height:92dvh;overflow:auto
 .leden{display:flex;flex-wrap:wrap;gap:8px}.leden li{display:flex;align-items:center;gap:7px;background:var(--licht);padding:3px 12px 3px 6px;font-size:16px;min-height:44px}
 .leden .pop3{width:26px}.leden button{background:none;font-size:17px;width:34px;height:38px;margin-right:-9px}
 .tussen{border-top:3px solid var(--blauw);padding-top:14px;font-size:21px}.erbij{margin-top:20px}
+.vronde{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:3px solid var(--blauw);margin-top:16px;padding:12px 0 6px}.vronde h4{font-size:21px;line-height:1.15}
+.vlijst{list-style:none;padding:0}.vlijst li{display:flex;align-items:center;gap:12px;padding:5px 0;min-height:48px;font-size:17px;line-height:1.2}
+.vlijst span{flex:1;min-width:0}.vlijst small{display:block;font-size:14px;margin-top:2px}.vlijst .soort{min-width:96px;margin:0;box-shadow:inset 0 0 0 2px var(--blauw)}.vlijst .soort.vraag{box-shadow:none}.vlijst .uit span{text-decoration:line-through;opacity:.75}.vlijst .uit small{text-decoration:none;display:inline-block;margin-left:8px}
+.schuif{flex:none;width:64px;height:36px;padding:4px;background:#fff;box-shadow:inset 0 0 0 3px var(--blauw);cursor:pointer;transition:background .15s}
+.schuif i{display:block;width:28px;height:28px;background:var(--blauw);transition:transform .16s}.schuif[aria-checked=true]{background:var(--groen)}.schuif[aria-checked=true] i{transform:translateX(28px)}.schuif:disabled{opacity:.4;cursor:default}
 .erbij{display:grid;grid-template-columns:1fr 1fr;gap:14px}.erbij form{display:flex;gap:8px}.erbij .klein{white-space:nowrap}.erbij input{min-height:44px;font-size:17px;padding:6px 10px;border-color:var(--blauw);min-width:0}
 dialog .fout{border:2px solid var(--rood);margin-top:12px}
 .antw.wie{overflow-wrap:anywhere}

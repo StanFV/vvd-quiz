@@ -4,7 +4,7 @@ import { poppetje, voornaam } from './poppetje.js';
 const app = $('#app2'), dlg = $('#dlg');
 const h = location.hash.match(/^#code=(.+)$/);
 if (h) { store.set('quiz-code', decodeURIComponent(h[1])); history.replaceState(null, '', location.pathname); }
-let code = store.get('quiz-code'), M = null, steps = [], last = '', busy = false, fails = 0, end = null, toon = store.get('quiz-toon') !== 'nee', seq = 0, P = [], tel = 0, open = null;
+let code = store.get('quiz-code'), M = null, steps = [], last = '', busy = false, fails = 0, end = null, toon = store.get('quiz-toon') !== 'nee', seq = 0, P = [], tel = 0, open = null, uit = '[]', keuzes = '';
 const qr = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); };
 
 async function call(action = 'state', arg = {}) {
@@ -12,10 +12,12 @@ async function call(action = 'state', arg = {}) {
   const r = await rpc('quiz_master', { p_code: code, p_action: action, p_arg: arg });
   if (r.error === 'code') { code = null; store.set('quiz-code', null); login('Deze code klopt niet.'); return null; }
   fails = 0; $('#off').hidden = true;
+  // Heeft een andere quizmaster vragen aan- of uitgezet, dan de lijst opnieuw halen
+  const u = JSON.stringify(r.uit || []), oud = u !== uit && !r.steps;
+  if (r.steps) { steps = r.steps; uit = u; }
   if (n < seq && action === 'state') return r;
   end = r.left != null ? Date.now() + r.left * 1000 : null;
-  if (r.steps) steps = r.steps;
-  M = r; render(); return r;
+  M = r; render(); if (oud) { await call('state', { full: true }); if (dlg.open && $('.vlijst', dlg)) vragen(); } return r;
 }
 async function act(action, arg) {
   if (busy) return; busy = true; $$('.bar button').forEach(b => b.disabled = true);
@@ -47,6 +49,7 @@ function naam(x) {
 }
 // Welke plekken zijn nog niet onthuld? De quizmaster ziet ze al wel, de teams niet.
 const dicht = () => ['stand', 'final'].includes(M.step.kind) ? [...new Set(M.standings.map(t => t.rank).filter(r => r <= 3))].sort().slice(0, Math.max(0, M.step.subs - M.sub)) : [];
+const volgende = () => steps.find(x => x.idx > M.idx && !x.skip);
 function knopTekst() {
   const s = M.step, d = dicht();
   if (d.length) return d.at(-1) === 1 ? (s.kind === 'final' ? 'Onthul de winnaar' : 'Onthul plek 1') : `Onthul plek ${d.at(-1)}`;
@@ -59,8 +62,9 @@ function knopTekst() {
   }
   if (s.kind === 'a' && M.sub < s.subs) return 'Speel het fragment';
   if (M.sub < s.subs) return s.q.type === 'list' ? 'Start de klok' : `Toon hint ${M.sub + 2}`;
-  if (s.kind === 'lobby') return 'Start de quiz'; if (s.kind === 'wait') return 'Toon antwoorden'; if (s.kind === 'round') return 'Eerste vraag';
-  const n = steps[M.idx + 1]; if (!n) return 'Klaar';
+  const n = volgende();
+  if (s.kind === 'lobby') return 'Start de quiz'; if (s.kind === 'wait') return 'Toon antwoorden'; if (s.kind === 'round' && !(n?.qid > 100)) return 'Eerste vraag';
+  if (!n) return 'Klaar';
   if (n.qid > 100) return 'Naar de opdracht';
   return n.kind === 'q' && n.qid !== 99 ? 'Volgende vraag' : n.kind === 'a' ? 'Volgend antwoord' : n.kind === 'stand' ? 'Tussenstand' : n.kind === 'round' ? 'Volgende ronde' : n.kind === 'wait' ? 'Sluit de ronde' : 'Verder';
 }
@@ -107,7 +111,8 @@ function antw(t, q) {
 }
 const wie = t => P.filter(p => p.team === t.id).map(p => esc(voornaam(p))).join(', ');
 const SLOT = o => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${o ? 'M7 11V7a5 5 0 0 1 9.6-2' : 'M7 11V7a5 5 0 0 1 10 0v4'}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M4 11h16v11H4z" fill="currentColor"/></svg>`;
-const boven = () => `<div class="boven">${open === null ? '' : `<button class="slot ${open ? 'los' : ''}" role="switch" aria-checked="${open}" data-slot>${SLOT(open)}${open ? 'Aanmelden open' : 'Aanmelden dicht'}</button>`}<button class="klein" data-indeling>Teams (${M.teams.length})</button></div>`;
+const boven = () => `<div class="boven">${open === null ? '' : `<button class="slot ${open ? 'los' : ''}" role="switch" aria-checked="${open}" data-slot>${SLOT(open)}${open ? 'Aanmelden open' : 'Aanmelden dicht'}</button>`}<button class="klein" data-indeling>Teams (${M.teams.length})</button>${steps.some(x => 'skip' in x) ? `<button class="klein" data-vragen>Vragen (${telVragen()})</button>` : ''}</div>`;
+const telVragen = () => { const l = steps.filter(x => x.kind === 'q' && x.qid !== 99), a = l.filter(x => x.active).length; return a === l.length ? a : `${a} van ${l.length}`; };
 const stap = (t, q) => `<div class="stap ${t.manual ? 'hand' : ''}"><button data-p="${t.id}" data-v="${t.points - 1}" ${t.points <= 0 ? 'disabled' : ''} aria-label="Punt eraf voor ${esc(t.name)}">−</button><b title="${t.manual ? 'Door jou aangepast' : ''}">${t.points}</b><button data-p="${t.id}" data-v="${t.points + 1}" ${t.points >= q.max ? 'disabled' : ''} aria-label="Punt erbij voor ${esc(t.name)}">+</button></div>`;
 function zij() { return boven() + inhoud(); }
 function inhoud() {
@@ -121,7 +126,7 @@ function inhoud() {
   ${zien && s.qid !== 99 ? '<p style="font-size:15px">De app kijkt zelf na. Is een antwoord toch goed of fout, pas de punten dan aan met − en +.</p>' : ''}`;
 }
 function render() {
-  const s = M.step, key = JSON.stringify([M.idx, M.sub, s, M.teams, M.standings, toon, steps.length, P, open]);
+  const s = M.step, key = JSON.stringify([M.idx, M.sub, s, M.teams, M.standings, toon, steps, P, open]);
   if (key === last) return;
   const stage = `${M.idx}.${M.sub}.${s.kind === 'stand' || s.kind === 'final' ? JSON.stringify(M.standings) : ''}`;
   if (!$('.meester')) { app.innerHTML = '<div class="meester"><section class="podium"></section><aside class="zij"></aside></div><nav class="bar"><button class="knop terug">Vorige</button><select aria-label="Ga naar"></select><button class="knop vooruit"></button></nav>'; $('.terug').onclick = () => go('prev'); $('.vooruit').onclick = () => go('next'); $('.bar select').onchange = e => spring(+e.target.value); }
@@ -129,10 +134,11 @@ function render() {
   const p = $('.podium');
   if (p.dataset.k !== stage) { p.dataset.k = stage; p.innerHTML = podium() + confetti(s.theme, s.qid ? 7 : 12, M.idx + 2); if (!last || JSON.parse(last)[0] !== M.idx) scrollTo(0, 0); }
   $('.zij').innerHTML = zij();
-  const sel = $('.bar select'); if (sel.options.length !== steps.length) {
+  const sel = $('.bar select'); if (keuzes !== JSON.stringify(steps) || !sel.options.length) {
+    keuzes = JSON.stringify(steps);
     // Per ronde een kopje in de lijst
     let g = 'Begin'; const groepen = new Map();
-    for (const x of steps) { if (x.kind === 'round') g = x.title.replace(/\.$/, ''); else if (x.qid === 99 && x.kind === 'q') g = 'Einde'; if (!groepen.has(g)) groepen.set(g, []); groepen.get(g).push(x); }
+    for (const x of steps) { if (x.skip) continue; if (x.kind === 'round') g = x.title.replace(/\.$/, ''); else if (x.qid === 99 && x.kind === 'q') g = 'Einde'; if (!groepen.has(g)) groepen.set(g, []); groepen.get(g).push(x); }
     sel.innerHTML = [...groepen].map(([n, l]) => `<optgroup label="${esc(n)}">${l.map(x => `<option value="${x.idx}"${'qa'.includes(x.kind) ? ` data-soort="${x.kind === 'a' ? 'antwoord' : 'vraag'}"` : ''}>${esc(naam(x))}</option>`).join('')}</optgroup>`).join('');
   }
   sel.value = M.idx; $('.vooruit').textContent = knopTekst(); $('.vooruit').style.visibility = M.idx === M.last && !dicht().length ? 'hidden' : ''; $('.terug').hidden = !(M.idx || M.sub);
@@ -168,6 +174,31 @@ function indeling(fout = '') {
   $$('[data-nieuw]', dlg).forEach(f => f.onsubmit = e => { e.preventDefault(); zet(f.dataset.nieuw, { name: f.n.value }); });
   if (!dlg.open) dlg.showModal(); dlg.scrollTop = y;
 }
+/* ---------- vragen aan en uit ---------- */
+function vragen() {
+  const y = dlg.scrollTop; dlg.className = 'breed'; dlg.dataset.menu = '';
+  const groepen = []; for (const x of steps) { if (x.kind === 'round') groepen.push({ titel: x.title, l: [] }); else if (x.kind === 'q' && x.qid !== 99) groepen.at(-1).l.push(x); }
+  // Overgeslagen en al voorbij: die vraag heeft niemand gezien, dus kan hij niet meer aan
+  const laat = x => !x.active && x.idx <= M.idx && x.qid < 99 && x.nr == null;
+  const knop = (aan, q, naam, dis) => `<button class="schuif" role="switch" aria-checked="${aan}" aria-label="${esc(naam)}" data-qids="${q}" ${dis ? 'disabled' : ''}><i></i></button>`;
+  dlg.innerHTML = `<h3>Vragen aan en uit</h3><p>Wat uit staat, slaat de quiz over. De nummers en punten passen zich vanzelf aan.</p><p class="fout" role="alert"></p>
+  ${groepen.map(g => { const aan = g.l.some(x => x.active), kan = g.l.filter(x => aan ? x.active : !laat(x)); return `<div class="vronde"><h4>${esc(g.titel)}</h4>${knop(aan, kan.map(x => x.qid), 'Hele ronde ' + g.titel, !kan.length)}</div>
+    <ul class="vlijst">${g.l.map(x => `<li class="${x.active ? '' : 'uit'}"><b class="soort ${x.active ? 'vraag' : ''}">${x.qid > 100 ? 'Opdracht' : x.nr ? 'Vraag ' + x.nr : 'Vraag'}</b><span>${esc(x.title)}${laat(x) ? '<small>Al voorbij</small>' : x.idx === M.idx ? '<small>Nu in beeld</small>' : ''}</span>${knop(x.active, x.qid, x.title, laat(x))}</li>`).join('')}</ul>`; }).join('')}
+  <div class="rij"><button class="klein licht" id="nee">Klaar</button></div>`;
+  $('#nee').onclick = () => dlg.close();
+  $$('[data-qids]', dlg).forEach(e => e.onclick = () => {
+    const qids = e.dataset.qids.split(',').map(Number), active = e.getAttribute('aria-checked') !== 'true';
+    const doe = async () => {
+      $$('.schuif', dlg).forEach(b => b.disabled = true); let fout = ''; busy = true;
+      try { await rpc('quiz_master', { p_code: code, p_action: 'active', p_arg: { qids, active } }); await call('state', { full: true }); } catch { fout = 'Opslaan lukt niet. Probeer het opnieuw.'; }
+      busy = false; if (!M) return dlg.close(); vragen(); $('.fout', dlg).textContent = fout; $(`[data-qids="${e.dataset.qids}"]`, dlg)?.focus({ preventScroll: true });
+    };
+    // Al gesteld of nu in beeld: eerst even vragen, want dat merken de teams
+    const gezien = !active && steps.some(x => x.kind === 'q' && qids.includes(x.qid) && x.idx <= M.idx && M.idx > 0);
+    if (gezien) vraag('Toch uitzetten?', 'Dit is al gevraagd of staat nu in beeld. De punten ervoor vervallen en staat het in beeld, dan gaat de quiz meteen door naar het volgende scherm.', 'Zet uit', doe, vragen); else doe();
+  });
+  if (!dlg.open) dlg.showModal(); dlg.scrollTop = y;
+}
 function vraag(t, b, ja, f, terug) { dlg.className = ''; dlg.dataset.menu = ''; dlg.innerHTML = `<h3>${t}</h3><p>${b}</p><div class="rij">${ja ? `<button class="klein" id="ja">${ja}</button>` : ''}<button class="klein licht" id="nee">${ja ? 'Annuleer' : 'Sluit'}</button></div>`; $('#nee').onclick = () => terug ? terug() : dlg.close(); if (ja) $('#ja').onclick = () => { if (!terug) dlg.close(); f(); }; if (!dlg.open) dlg.showModal(); }
 function weg(id, terug) {
   const t = M.teams.find(x => x.id === id); if (!t) return;
@@ -178,9 +209,9 @@ function link(id, terug) {
   vraag('Verder op een andere telefoon', `Laat ${esc(t.name)} deze code scannen. Alle antwoorden blijven staan.<span class="qr" style="display:block;margin-top:14px;padding:0">${qr(location.origin + '/#t=' + t.token)}</span>`, '', null, terug);
 }
 function spring(i) {
-  const over = steps.filter(x => x.kind === 'a' && x.idx > M.idx && x.idx <= i).length;
+  const over = steps.filter(x => x.kind === 'a' && !x.skip && x.idx > M.idx && x.idx <= i).length;
   const f = () => act('goto', { idx: i });
-  if (i > M.idx + 1 && over) { $('.bar select').value = M.idx; vraag('Vooruit springen?', 'Je slaat dan vragen of antwoorden over. Vragen waarvan het antwoord al voorbij is, kunnen teams niet meer invullen.', 'Ga toch', f); } else f();
+  if (i > (volgende()?.idx ?? 0) && over) { $('.bar select').value = M.idx; vraag('Vooruit springen?', 'Je slaat dan vragen of antwoorden over. Vragen waarvan het antwoord al voorbij is, kunnen teams niet meer invullen.', 'Ga toch', f); } else f();
 }
 app.addEventListener('click', e => {
   const d = e.target.closest('button')?.dataset; if (!d || !M) return;
@@ -190,6 +221,7 @@ app.addEventListener('click', e => {
   else if (d.link) link(d.link);
   else if ('slot' in d) zet('open', { open: !open });
   else if ('indeling' in d) indeling();
+  else if ('vragen' in d) vragen();
   else if ('reset' in d) vraag('Quiz leegmaken?', 'Alle teams, antwoorden en punten verdwijnen en de quiz begint opnieuw. Dit kun je niet terugdraaien.', 'Maak leeg', async () => { await act('reset', {}); if (open === false) zet('open', { open: true }); });
 });
 addEventListener('keydown', e => { if (!M || dlg.open || e.repeat || /INPUT|SELECT/.test(e.target.tagName)) return; if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); go('next'); } if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go('prev'); } });

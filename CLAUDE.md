@@ -45,6 +45,7 @@ Geen framework en geen buildstap: gewone HTML, CSS en JavaScript-modules. Vercel
 | `supabase/migrations/011_opdrachten.sql` | Vier opdrachten voor de tussenstand van ronde 2 t/m 5. Verschuift `quiz.steps`, dus alleen uitvoeren als er geen quiz loopt. Vervangt `quiz_answer`, `quiz_player`, `quiz_master` en `quiz_screen` |
 | `supabase/migrations/012_vvd_iconen.sql` | Ronde 5 met tien vragen en fragmenten. Verschuift `quiz.steps`, dus alleen uitvoeren na 011 en als er geen quiz loopt. Vervangt `quiz.round_json` en `quiz_master` |
 | `supabase/migrations/013_achter_de_schermen.sql` | Ronde 8 met grappen van de campagne, na Het jaar 2026. Verschuift `quiz.steps`, dus alleen uitvoeren na 012 en als er geen quiz loopt |
+| `supabase/migrations/014_vragen_uitzetten.sql` | Vragen uitzetten (`quiz.questions.active`). Vervangt `quiz.results`, `quiz.round_json`, `quiz.round_winners` en `quiz_master` |
 | `public/geluid.js` | Muziek en geluid op het grote scherm, gemaakt in de browser zonder geluidsbestanden |
 | `public/onderdelen.js` | Maakt van elke `<select>` vanzelf een VVD-keuzelijst en geeft elke `<dialog>` een kruisje. Schrijf dus gewone HTML |
 | `test/` | Lokale server en tests |
@@ -56,7 +57,7 @@ Supabase-project `VVD-quiz` (ref `sopxapzhpccdmelcadxi`). Alle tabellen staan in
 - `quiz_join(p_name)` meldt een team aan en geeft een geheim token terug (bewaard in localStorage)
 - `quiz_player(p_token, p_rev)` geeft het huidige scherm voor dat team
 - `quiz_answer(p_token, p_qid, p_value)` slaat een antwoord op en kijkt het meteen na
-- `quiz_master(p_code, p_action, p_arg)` met acties `state`, `next`, `prev`, `goto`, `points`, `remove`, `reset`
+- `quiz_master(p_code, p_action, p_arg)` met acties `state`, `next`, `prev`, `goto`, `points`, `remove`, `active`, `reset`
 - `quiz_screen(p_rev)` geeft het scherm voor de presentatie. Openbaar en zonder token, dus zet hier nooit iets in wat spelers nog niet mogen zien
 - `quiz_greet(p_token, p_team, p_person, p_soort)` stuurt een emoji naar een ander team, of naar het grote scherm en alle andere teams als `p_team` leeg is
 - `quiz_people()` geeft alle deelnemers met hun team. Openbaar, dus zonder tokens
@@ -67,6 +68,8 @@ Deze functies zijn bewust `security definer` en open voor `anon`. Ze controleren
 **Meelopen:** `quiz.state` heeft één rij met de huidige stap (`idx`), de substap (`sub`, voor hints en de klok) en een teller (`rev`). Telefoons en de presentatie vragen elke seconde de stand op. Is `rev` gelijk gebleven, dan krijgen ze een kort antwoord. Verhoog `rev` dus altijd als je `quiz.state` met de hand aanpast.
 
 **Volgorde:** `quiz.steps` heeft 105 stappen: aanmelden, per ronde een titel, de vragen, "Tijd is om", de antwoorden en een tussenstand, en daarna de gelijkspelvraag (`qid` 99) en de einduitslag. De gelijkspelvraag wordt overgeslagen als er één winnaar is.
+
+**Vragen uitzetten:** de quizmaster zet via de knop Vragen losse vragen, opdrachten of een hele ronde uit (`quiz.questions.active`). `quiz.skip()` bepaalt welke schermen vervallen en `quiz.hernummer()` zet de nummers, titels en aantallen in `quiz.steps.pub` opnieuw. Wat al in beeld is geweest, houdt zijn nummer. De keuze blijft staan na Quiz leegmaken. Voeg je zelf een vraag toe, roep dan daarna `quiz.hernummer(0)` aan. Gebruik nooit `idx + 1` voor het volgende scherm.
 
 **Opdrachten:** `qid` 101 t/m 104, met een uitroepteken in de pijl in plaats van een nummer. Bij type `opdracht` (Het schandaal, De hoofdelijke stemming, Hard van horen) geeft de quizmaster zelf de punten. De substappen hangen af van het aantal teams (`quiz.subs()`), en `quiz.beurt()` zegt wie er aan de beurt is. De geheime tekst staat in `ans.items` en gaat wel naar het grote scherm, maar nooit naar een telefoon. Bij type `raden` (Ken je teamgenoot) vult eerst één teamgenoot in (`zelf`), daarna gokt het team (`gok`) en de app telt de punten.
 
@@ -110,7 +113,7 @@ npm run server    # app op http://localhost:4173, quizmastercode "test"
 npm run e2e       # speelt de hele quiz met twee telefoons, met de server aan
 ```
 
-Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run dans` test het indelen van de teams en de poppetjes. `npm run stand` test de onthulling en het geluid. `npm run emoji` test het sturen van emoji en de winnaar van de ronde. `npm run onderdelen` test de keuzelijsten en vensters. `npm run scherm` bekijkt de presentatie met twaalf teams. `npm run opdrachten` bekijkt de opdrachten met drie teams (`N` is een eigen lijst teamnamen). `npm run iconen` bekijkt de ronde VVD-iconen. `npm run load` meet de snelheid met twaalf teams.
+Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pad van je eigen Chrome. Schermafbeeldingen komen in `test/s`. `npm run dans` test het indelen van de teams en de poppetjes. `npm run stand` test de onthulling en het geluid. `npm run emoji` test het sturen van emoji en de winnaar van de ronde. `npm run vragen` test het uitzetten van vragen. `npm run onderdelen` test de keuzelijsten en vensters. `npm run scherm` bekijkt de presentatie met twaalf teams. `npm run opdrachten` bekijkt de opdrachten met drie teams (`N` is een eigen lijst teamnamen). `npm run iconen` bekijkt de ronde VVD-iconen. `npm run load` meet de snelheid met twaalf teams.
 
 ## Iets aanpassen
 
@@ -123,7 +126,7 @@ Voor `e2e` eenmalig `npx playwright install chromium`, of zet `CHROME` op het pa
 
 **Een deelnemer of foto:** knip het hoofd uit met `python3 hoofden.py naam=foto.jpg` en voeg in een nieuwe migratie een rij toe aan `quiz.people` (of zet `photo` op `true`). Zonder foto krijgt iemand een hoofd met initialen. De quizmaster kan ook in de app mensen toevoegen.
 
-**De database:** voeg een nieuwe migratie toe (`014_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
+**De database:** voeg een nieuwe migratie toe (`015_...sql`) en voer die ook uit op het Supabase-project. `test/db.mjs` laadt een vaste lijst bestanden, zet de nieuwe er daar bij.
 
 **De quizmastercode:** zie `README.md`. De code zelf staat alleen als hash in de database.
 
